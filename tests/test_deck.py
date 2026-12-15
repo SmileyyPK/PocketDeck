@@ -3,12 +3,13 @@ import json
 import tempfile
 import unittest
 from copy import deepcopy
+from http.client import HTTPConnection
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 from pocketdeck import actions
 from pocketdeck.core import Deck
-from pocketdeck.__main__ import Handler, private
+from pocketdeck.__main__ import Handler, private, serve
 
 
 class DeckTests(unittest.TestCase):
@@ -30,6 +31,51 @@ class DeckTests(unittest.TestCase):
 
     def tap(self,index,seq,rev=0):
         return self.deck.request(self.key,dict(op='tap',index=index,seq=seq,rev=rev))
+
+    def test_phone_resumes_after_polling_gap_over_http(self):
+        def start(local):
+            server = serve('127.0.0.1', self.deck, local)
+            self.addCleanup(server.server_close)
+            self.addCleanup(server.shutdown)
+            return server
+
+        desktop, mobile = start(True), start(False)
+        desktop.url = 'http://' + mobile.host
+
+        def post(server, key, op, **fields):
+            conn = HTTPConnection(server.host, timeout=5)
+            try:
+                conn.request('POST', '/api', json.dumps(dict(op=op, **fields)), {
+                    'Origin': 'http://' + server.host,
+                    'Content-Type': 'application/json',
+                    'X-Deck': key,
+                })
+                response = conn.getresponse()
+                self.assertEqual(response.status, 200)
+                return json.loads(response.read())
+            finally:
+                conn.close()
+
+        admin = self.deck.admin
+        initial = post(desktop, admin, 'state')
+        self.assertEqual(initial['url'], desktop.url)
+        ticket = post(mobile, initial['invite'], 'join')
+        post(desktop, admin, 'approve', code=ticket['code'])
+        key = ticket['key']
+        post(mobile, key, 'tap', index=2, seq=1, rev=0)
+        self.assertTrue(post(desktop, admin, 'state')['online'])
+        self.time += 65
+        paused = post(desktop, admin, 'state')
+        self.assertTrue(paused['paired'])
+        self.assertFalse(paused['online'])
+        resumed = post(mobile, key, 'state')
+        self.assertTrue(resumed['running'])
+        self.assertEqual(resumed['seconds'], 65)
+        post(mobile, key, 'select', index=1, seq=2, rev=resumed['rev'])
+        updated = post(desktop, admin, 'state')
+        self.assertTrue(updated['online'])
+        self.assertEqual(updated['config']['selected'], 1)
+        self.assertFalse(post(desktop, admin, 'disconnect')['paired'])
 
     def test_expiry(self):
         invite=self.deck.invite
