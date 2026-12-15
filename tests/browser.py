@@ -21,7 +21,7 @@ def check(tmp, pw):
         code=mobile.locator('.clock').inner_text()
         expect(page.locator('#pair .clock')).to_have_text(code)
         page.get_by_text('Approve',exact=True).click()
-        mobile.get_by_text('Start / pause',exact=True).tap()
+        mobile.locator('.tile', has_text='Start / pause').tap()
         expect(mobile.locator('#clock')).to_have_class('clock live')
         page.locator('.tile').first.click()
         page.locator('#label').fill('Back')
