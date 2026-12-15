@@ -129,7 +129,7 @@ class Deck:
                         try:
                             self.run(key)
                         except (OSError,subprocess.SubprocessError):
-                            return dict(error='blocked')
+                            return dict(error='blocked',seq=self.sequence)
             else:
                 raise PermissionError
             seconds = self.elapsed + (now-self.started if self.started is not None else 0)

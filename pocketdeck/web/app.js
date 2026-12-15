@@ -1,9 +1,9 @@
 'use strict';
 const $=s=>document.querySelector(s), root=$('#root'), modal=$('#modal');
 const hash=new URLSearchParams(location.hash.slice(1)), demo=location.protocol==='file:';
-const admin=demo||!!hash.get('admin')||location.hostname==='127.0.0.1';
-let key=hash.get('admin')||hash.get('join')||sessionStorage.getItem('deck')||'';
-let joining=hash.has('join'), settings=hash.has('settings'), busy=false, state, selected=-1, drag, toastTimer;
+const admin=demo||!!hash.get('admin')||sessionStorage.getItem('role')==='admin';
+let key=hash.get('admin')||hash.get('join')||demo&&'preview'||sessionStorage.getItem('deck')||'';
+let joining=hash.has('join'), settings=hash.has('settings'), busy=false, state, drag, toastTimer;
 if(!demo) history.replaceState(null,'',location.pathname);
 let undo=[], lastView='', offline=true;
 const actions=['prev','next','timer','reset','down','play','up'];
@@ -54,29 +54,33 @@ async function request(body){
 }
 let stopped=false;
 function status(text,ok=false){$('#status').textContent='● '+text;$('#status').className=ok?'ok':''}
+let polling=null;
 async function send(op='state',extra={}){
- if(busy||stopped)return false;
+ if(op!=='state'&&polling)await polling;
+ if(busy||stopped||((op==='tap'||op==='select')&&(offline||document.hidden)))return false;
  busy=true;
  try{
-  let next=await request({op,...extra});
+  const work=request({op,...extra});
+  if(op==='state')polling=work.catch(()=>{});
+  let next=await work;
   if(next.key){key=next.key;joining=false;sessionStorage.setItem('deck',key);next.wait=true}
-  if(next.error){toast(t(next.error));return false}
+  if(next.error){toast(t(next.error));state.seq=next.seq;return false}
   if(op==='quit'){stopped=true;modal.close();root.textContent=t('done');$('#options').hidden=true;status(t('lost'));return true}
-  if(admin&&!demo)sessionStorage.setItem('deck',key);
+  if(admin&&!demo){sessionStorage.setItem('deck',key);sessionStorage.setItem('role','admin')}
   offline=false;state=next;render();return true
  }catch(e){
   if(e===403){stopped=true;modal.close();root.innerHTML='<section class="center">'+t('revoked')+'</section>';status(t('lost'));sessionStorage.removeItem('deck')}
   else if(e===400||e===500)toast(t('changed'));
   else{offline=true;status(t('lost'));if(!state)root.textContent=t('lost')}
   return false
- }finally{busy=false}
+ }finally{busy=false;polling=null}
 }
 async function change(fn,remember=true){
  if(!state?.config||offline)return;
  const config=clone(state.config),old=clone(config);
  fn(config,config.profiles[config.selected]);
  if(config.profiles.length>16||config.profiles.some(p=>p.tiles.length>24))return toast(t('full'));
- if(busy){toast(t('changed'));return}
+ if(busy&&!polling){toast(t('changed'));return}
  if(await send('save',{config,rev:state.rev})&&remember){undo.push(old);if(undo.length>30)undo.shift()}
 }
 function showDialog(html){modal.innerHTML=html;modal.showModal()}
@@ -105,7 +109,7 @@ function edit(i){
   button(t('remove'),()=>commit(a=>a.splice(i,1))),button(t('cancel'),()=>modal.close()))
 }
 function phone(op,index){
- if(offline||busy||document.hidden)return;
+ if(offline||(busy&&!polling)||document.hidden)return;
  send(op,{index,rev:state.rev,seq:state.seq+1})
 }
 function drawQR(url){

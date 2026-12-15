@@ -1,0 +1,98 @@
+<div align="center">
+<img src="assets/icon.svg" width="96" alt="">
+<h1>📱 PocketDeck</h1>
+<b>Turn your phone into a live control panel for your Mac or Windows PC.</b><br>
+Arrange controls in your desktop browser, scan the QR code and approve one phone on your trusted Wi-Fi.
+
+[![Tests](https://github.com/SmileyyPK/PocketDeck/actions/workflows/tests.yml/badge.svg)](https://github.com/SmileyyPK/PocketDeck/actions/workflows/tests.yml)
+![Windows and macOS](https://img.shields.io/badge/macOS-Windows-ff2a3d)
+![Python](https://img.shields.io/badge/Python-3.9+-ff2a3d)
+![Languages](https://img.shields.io/badge/EN-PL-ff2a3d)
+![License](https://img.shields.io/badge/license-MIT-ff2a3d)
+
+[Smileyy apps](https://smileyypk.github.io/) · [Releases](https://github.com/SmileyyPK/PocketDeck/releases)
+</div>
+
+## At a glance
+
+| Task | Action |
+| --- | --- |
+| Connect | Scan, compare the six digits on both devices, approve on the computer |
+| Edit | Click or drag a control into the grid, click its tile to change its appearance |
+| Switch | Select a profile on either device |
+| Stop | Settings → Stop PocketDeck. Closing the tab alone leaves the service running |
+
+[Features](#-features) · [Downloads](#downloads) · [First run](#first-run) · [Privacy](#privacy) · [Development](#development) · [License](#license)
+
+## ✨ Features
+
+| | Feature | Behavior |
+| --- | --- | --- |
+| 🎤 | Presentation | Previous/next for a foreground Keynote show on macOS or PowerPoint desktop show on Windows |
+| ⏱ | Stopwatch | Start, pause and confirm reset. Computer time remains authoritative across phone sleep |
+| 🎧 | Media | System volume steps, Apple Music play/pause on macOS, system media key on Windows |
+| 🎛 | Studio | Four columns, custom icons, colors, labels and widths, rearrange, duplicate, rename and undo |
+| 📡 | Local sync | One approved phone. Changes refresh approximately once a second. No account or internet required |
+
+## Downloads
+
+The following are planned release filenames. Until assets appear on the [release page](https://github.com/SmileyyPK/PocketDeck/releases), use the local build or source package.
+
+| Target | File |
+| --- | --- |
+| Mac with Apple silicon | PocketDeck-macOS-AppleSilicon.zip |
+| Intel Mac | PocketDeck-macOS-Intel.zip |
+| Windows x64 | PocketDeck-Windows.exe |
+
+Extract the Mac ZIP before opening the app. For the Windows source ZIP, extract the entire folder and run PocketDeck.cmd with Python 3.12 installed. Build-Windows.cmd creates a private virtual environment and builds a single executable with internet access for build dependencies.
+
+## First run
+
+1. Put both devices on a trusted private network. Open PocketDeck. Your default browser hosts the editor.
+2. Scan the rotating QR code within two minutes. Compare the digits and approve the matching request. Reject unfamiliar requests.
+3. Start the slideshow in the foreground or choose Media. Use the phone controls. Allow required local network and automation permissions only for the app you trust.
+4. Edit tiles on the computer. Changes propagate to the phone. Duplicate a profile before experimenting. Undo history is in memory.
+5. Disconnect to revoke the phone. Stop the service from the settings menu before closing the computer tab.
+
+### Settings
+
+Settings changes the UI language. SmileyyHub can pass `--language en`, `--language pl` and `--settings`. Profiles and language persist in `~/.pocketdeck/profiles.json`. To preview the editor without running the service open `pocketdeck/web/index.html`. Preview changes are temporary.
+
+## Privacy
+
+**Early local prototype. HTTP traffic is unencrypted. Use only a trusted, isolated network.** The pairing check does not protect against traffic interception or modification. Do not expose the port to the internet. Invitations, phone access and timers live in memory. Desktop editing is bound to loopback. Phone actions are restricted to configured controls. No cloud service, analytics or user-defined shell commands.
+
+## Troubleshooting
+
+- Missing QR or unreachable computer: check your private Wi-Fi and local firewall permissions. Guest Wi-Fi may isolate peers. On a multihomed computer run `python -m pocketdeck --ip 192.168.1.23` with the computer's actual private IPv4 address.
+- Wrong or expired code: reject and scan a fresh invitation. A new browser tab may need new pairing.
+- No slide movement: bring a running supported show to the foreground. Protected audio outputs may reject volume changes. Windows controls use Windows PowerShell.
+- Lost desktop tab: quit the running PocketDeck process before restarting it.
+
+## Development
+
+Python 3.9+ with standard library only at runtime. Use Python 3.12 for new builds.
+
+```sh
+python -m pocketdeck
+python -m unittest -v
+python -m pocketdeck --self-test
+python -m pip install pyinstaller pillow
+python packaging/build.py
+```
+
+Optional browser integration test and real screenshots: install Playwright, run `python -m playwright install chromium`, then `python -m tests.browser`. The test uses two loopback origins with OS commands stubbed. Verify real device pairing, app focus, sleep recovery, volume and presentation actions on both platforms before release.
+
+### Architecture
+
+`core.py` manages approval, revisions, sequence numbers and profiles. `__main__.py` serves the editor and phone on separate addresses. `actions.py` contains OS adapters. `web/` contains the offline bilingual UI and bundled QR renderer.
+
+### Releases and removal
+
+Build on each target architecture. The build script checks the packaged entry point and assets. The release workflow handles version tags and manual test builds. Verify artifacts before publishing. To uninstall, stop the app, remove the executable or app bundle, and optionally remove your profile folder.
+
+## License
+
+[MIT](LICENSE) © 2026 Smileyy. Bundled fonts include their OFL notices. QRCode by Kazuhiko Arase and the qrcode-terminal adaptation are credited in [qr-license.txt](pocketdeck/web/qr-license.txt).
+
+Made by Smileyy · [More apps](https://smileyypk.github.io/)
