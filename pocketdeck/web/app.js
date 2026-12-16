@@ -229,6 +229,7 @@ async function send(op = 'state', extra = {}) {
       next.wait = true;
     }
     if (next.error) {
+      if (op === "gamepad" && $("#padError")) $("#padError").textContent = t(next.error);
       toast(t(next.error));
       state.seq = next.seq;
       return false;
@@ -454,6 +455,8 @@ function pairing() {
           d.pointer ? 'on' : '',
         ),
       );
+    if (d.role !== 'view')
+      line.append(button(t('gamepad'), () => padSetup(d), d.gamepad ? 'on' : ''));
     box.append(
       line,
       button(t('disconnect'), () => send('disconnect', { device: d.id })),
@@ -521,6 +524,7 @@ function phoneOptions() {
       }),
     );
   if (location.protocol === 'https:') modal.append(button(t('computers'), computers));
+  if (state.gamepad) modal.append(button(t("gamepad"), openGamepad));
   if (state.pointer) modal.append(button(t('pointer'), remotePad));
   if (state.role === 'edit')
     modal.append(
@@ -535,6 +539,7 @@ function phoneOptions() {
 }
 function render() {
   if (admin && $('#spotifyState')) $('#spotifyState').textContent = t('spotify_' + state.spotifyStatus);
+  if (!admin) syncGamepad();
   const studio = admin || editing;
   if (!admin) {
     $('#options').hidden = !!state.wait;
@@ -566,6 +571,7 @@ function render() {
     state.failed,
     state.pinned,
     state.pointer,
+    JSON.stringify(state.gamepad),
   ].join('/');
   if (view !== lastView) {
     lastView = view;

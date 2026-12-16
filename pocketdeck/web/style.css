@@ -480,3 +480,65 @@ dialog {
     width: 30px;
   }
 }
+
+/* Gamepad */
+#padLayout, #padOutput { display:block;width:100%;margin-top:7px; }
+#padError {color:#fca5ad}
+#padError:empty {display:none}
+#launchPad {padding:8px 12px;font-size:14px}
+dialog:has(#controller) {
+  width:100vw;max-width:none;height:100dvh;max-height:none;
+  padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  border:none;border-radius:0;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 0%,#2d1018,transparent 58%),#09090c;
+  grid-template-rows:1fr;
+}
+#controller {
+  display:grid;grid-template-rows:auto auto 1fr;gap:clamp(4px,1.4dvh,14px);
+  width:min(100%,1080px);margin:auto;height:100%;min-height:0;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  --disc:min(32dvh,28vw,210px);
+}
+#controller * {touch-action:none}
+#controller button {
+  padding:0 6px; min-height:0;font-size:clamp(12px,3.8dvh,17px);font-weight:700;
+  box-shadow:inset 0 2px 1px #ffffff13,0 3px 4px #0008;
+  background:linear-gradient(#292931,#19191f);border:1px solid #3c3b45;
+}
+#controller button.held {background:#d82037;border-color:#ff7280;box-shadow:0 0 20px #ff2a3d50;color:white;transform:scale(.94)}
+.padBar {display:flex;align-items:center;gap:12px;font-size:14px}
+.padBar strong {margin-right:auto}
+#padLink {color:#72daa6}
+#padExit {height:32px;min-width:76px}
+.padShoulders {display:grid;grid-template-columns:1fr 1fr .8fr 1fr 1fr;gap:8px;height:clamp(32px,10dvh,65px)}
+.padShoulders button:first-child,.padShoulders button:last-child {color:#ff6473}
+.padControls {display:grid;grid-template-columns:1fr .68fr 1fr;grid-template-rows:repeat(2,1fr);place-items:center;min-height:0}
+.diamond,.stick {width:var(--disc);aspect-ratio:1}
+.diamond {display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr)}
+.diamond button:nth-child(1){grid-area:1/2}
+.diamond button:nth-child(2){grid-area:2/3}
+.diamond button:nth-child(3){grid-area:3/2}
+.diamond button:nth-child(4){grid-area:2/1}
+#controller .diamond button {border-radius:50%;font-size:clamp(14px,calc(var(--disc)*.15),32px);padding:0}
+[data-index="0"]{color:#5ce999}
+[data-index="1"]{color:#ff7382}
+[data-index="2"]{color:#71baff}
+[data-index="3"]{color:#ffcc61}
+.ps [data-index="0"]{color:#71baff}
+.ps [data-index="2"]{color:#f89cdd}
+.ps [data-index="3"]{color:#5ce999}
+.stick {border-radius:50%;background:radial-gradient(circle,#111116 52%,#1d1d24 67%,#111116 69%);border:1px solid #363640;box-shadow:inset 0 0 14px #000}
+.stick i {display:grid;width:100%;height:100%;place-items:center;pointer-events:none}
+.stick i:before {content:'';width:51%;height:51%;border-radius:50%;background:radial-gradient(circle,#23232a 45%,#35353f 62%,#24242a 69%);border:1px solid #50505a;box-shadow:0 5px 12px #000a}
+.stick.held i:before {border-color:#ff4057;box-shadow:0 0 18px #ff2a3d44}
+.padMenu {display:flex;gap:8px}
+.padMenu button {height:clamp(32px,10dvh,48px);min-width:52px}
+@media (orientation:portrait){
+  #controller {--disc:min(38vw,26dvh,230px)}
+  .padControls {grid-template-columns:1fr 1fr;grid-template-rows:1fr auto 1fr auto;gap:8px}
+  .padMenu {grid-column:span 2;grid-row:2}
+  .padMenu:nth-child(5) {grid-row:4}
+  .padMenu button {width:26vw}
+  .padShoulders {grid-template-columns:1fr 1fr 0 1fr 1fr}
+  .padBar {font-size:12px;gap:5px}
+}
