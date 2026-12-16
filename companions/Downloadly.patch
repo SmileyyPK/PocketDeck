@@ -71,3 +71,20 @@ index 2cd239a..a4902a0 100644
          try:
              while True:
                  kind, key, payload = self.events.get_nowait()
+diff --git a/tests/test_app.py b/tests/test_app.py
+index 5d3c432..84d1146 100644
+--- a/tests/test_app.py
++++ b/tests/test_app.py
+@@ -16,6 +16,12 @@ class FakeDownloader:
+         self.jobs = []
+         self.stopped = False
+ 
++    def control(self, op):
++        self.last_command = op
++
++    def status(self):
++        return {"state": "idle", "progress": 0.0}
++
+     def add(self, job):
+         self.jobs.append(job)
+         return job
