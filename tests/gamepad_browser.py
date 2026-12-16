@@ -80,7 +80,7 @@ def check(tmp, pw):
                 y=rect["y"] + rect["height"] * 0.5,
             )
 
-        points = [point('[data-stick="0"]', 1, 0.4), point('[data-index="0"]', 2)]
+        points = [point('[data-stick="0"]', 1, 0.4), point('[data-pad-key="0"]', 2)]
         session.send("Input.dispatchTouchEvent", dict(type="touchStart", touchPoints=points))
         mobile.wait_for_timeout(150)
         addr = deck.gamepad.pad.sock.getsockname()

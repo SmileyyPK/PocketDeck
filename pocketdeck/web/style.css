@@ -520,13 +520,13 @@ dialog:has(#controller) {
 .diamond button:nth-child(3){grid-area:3/2}
 .diamond button:nth-child(4){grid-area:2/1}
 #controller .diamond button {border-radius:50%;font-size:clamp(14px,calc(var(--disc)*.15),32px);padding:0}
-[data-index="0"]{color:#5ce999}
-[data-index="1"]{color:#ff7382}
-[data-index="2"]{color:#71baff}
-[data-index="3"]{color:#ffcc61}
-.ps [data-index="0"]{color:#71baff}
-.ps [data-index="2"]{color:#f89cdd}
-.ps [data-index="3"]{color:#5ce999}
+[data-pad-key="0"]{color:#5ce999}
+[data-pad-key="1"]{color:#ff7382}
+[data-pad-key="2"]{color:#71baff}
+[data-pad-key="3"]{color:#ffcc61}
+.ps [data-pad-key="0"]{color:#71baff}
+.ps [data-pad-key="2"]{color:#f89cdd}
+.ps [data-pad-key="3"]{color:#5ce999}
 .stick {border-radius:50%;background:radial-gradient(circle,#111116 52%,#1d1d24 67%,#111116 69%);border:1px solid #363640;box-shadow:inset 0 0 14px #000}
 .stick i {display:grid;width:100%;height:100%;place-items:center;pointer-events:none}
 .stick i:before {content:'';width:51%;height:51%;border-radius:50%;background:radial-gradient(circle,#23232a 45%,#35353f 62%,#24242a 69%);border:1px solid #50505a;box-shadow:0 5px 12px #000a}

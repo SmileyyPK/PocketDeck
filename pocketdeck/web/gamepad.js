@@ -65,7 +65,7 @@ function openGamepad(){
   const ps=cfg.layout==='ps';
   const labels=ps?['×','○','□','△','L1','R1','Share','Options','L3','R3']:['A','B','X','Y','LB','RB','View','Menu','LS','RS'];
   labels.push('▲','▶','▼','◀',ps?'L2':'LT',ps?'R2':'RT');
-  const key=i=>`<button data-index="${i}">${labels[i]}</button>`;
+  const key=i=>`<button data-pad-key="${i}">${labels[i]}</button>`;
   const diamond=(a,b,c,d)=>`<div class="diamond">${[a,b,c,d].map(key).join('')}</div>`;
   const stick=i=>`<div class="stick" data-stick="${i}"><i></i></div>`;
   showDialog(`<div id="controller" class="${cfg.layout}">
@@ -85,7 +85,7 @@ function openGamepad(){
         const index=1+2*Number(el.dataset.stick);
         frame[index]=x;frame[index+1]=y;
       }else{
-        const i=Number(el.dataset.index);
+        const i=Number(el.dataset.padKey);
         if(i<14)frame[0]|=1<<i;
         else frame[i-9]=255;
       }
@@ -111,7 +111,7 @@ function openGamepad(){
   }
   panel.oncontextmenu=e=>e.preventDefault();
   panel.onpointerdown=e=>{
-    const el=e.target.closest('[data-index],[data-stick]');
+    const el=e.target.closest('[data-pad-key],[data-stick]');
     if(!el||!ready()||[...active.values()].some(a=>a.el===el))return;
     e.preventDefault();
     el.setPointerCapture(e.pointerId);
