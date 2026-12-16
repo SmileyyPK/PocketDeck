@@ -52,7 +52,13 @@ def check(tmp, pw):
         )
         for tab in (page, mobile):
             tab.on("pageerror", lambda e: print("JS error", e, flush=True))
-            tab.set_default_timeout(6000)
+            tab.on(
+                "requestfailed",
+                lambda r: print(
+                    "Failed", r.url.split("/")[-1].split("#")[0], r.failure, flush=True
+                ),
+            )
+            tab.set_default_timeout(8000)
         page.goto("http://" + local.host + "/#admin=" + deck.admin)
         mobile.goto(local.url + "/#join=" + deck.invite)
         page.get_by_text("Approve", exact=True).click()
@@ -70,6 +76,7 @@ def check(tmp, pw):
             )
 
         shot("xbox")
+        assert mobile.locator(".stick").first.bounding_box()["height"] > 70
         session = mobile.context.new_cdp_session(mobile)
 
         def point(css, i, offset=0):
@@ -88,8 +95,8 @@ def check(tmp, pw):
         struct.pack_into("<I", request, 8, zlib.crc32(request))
         client.sendto(request, addr)
         packet = client.recv(128)
-        assert len(packet) == 100 and packet[37] == 32 and packet[40] == 255, packet[36:44]
         shot("held")
+        assert len(packet) == 100 and packet[37] == 32 and packet[40] == 255, packet[36:44]
         session.send("Input.dispatchTouchEvent", dict(type="touchEnd", touchPoints=[]))
         mobile.wait_for_timeout(150)
         assert not any(deck.gamepad.pad.frame)

@@ -1,7 +1,6 @@
 import argparse
 import ipaddress
 import json
-import mimetypes
 import os
 import socket
 import threading
@@ -37,7 +36,14 @@ def private(a):
     )
 
 
+class PanelServer(ThreadingHTTPServer):
+    request_queue_size = 32
+
+
 class Handler(BaseHTTPRequestHandler):
+    timeout = 12
+
+
     def log_message(self, *_):
         pass
 
@@ -78,9 +84,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(
                 200,
                 path.read_bytes(),
-                {".js": "text/javascript", ".webmanifest": "application/manifest+json"}.get(
-                    path.suffix, mimetypes.guess_type(str(path))[0] or "application/octet-stream"
-                ),
+                {
+                    ".html": "text/html; charset=utf-8",
+                    ".css": "text/css; charset=utf-8",
+                    ".js": "text/javascript; charset=utf-8",
+                    ".webmanifest": "application/manifest+json",
+                    ".svg": "image/svg+xml",
+                    ".png": "image/png",
+                    ".ttf": "font/ttf",
+                    ".txt": "text/plain; charset=utf-8",
+                }.get(path.suffix, "application/octet-stream"),
             )
         self.send(404, b"{}")
 
@@ -113,10 +126,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(address, deck, local, context=None, port=0, hostname=None):
-    server = ThreadingHTTPServer((address, port), Handler)
+    server = PanelServer((address, port), Handler)
     server.scheme = "https" if context else "http"
     if context:
-        server.socket = context.wrap_socket(server.socket, server_side=True)
+        # Browsers preconnect several sockets. Negotiate TLS in the request thread on first read.
+        server.socket = context.wrap_socket(
+            server.socket, server_side=True, do_handshake_on_connect=False
+        )
     server.host = "%s:%d" % server.server_address
     if hostname:
         server.host = "%s:%d" % (hostname, server.server_address[1])
