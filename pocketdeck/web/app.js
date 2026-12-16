@@ -124,7 +124,7 @@ function phone(op,index){
  send(op,{index,rev:state.rev,seq:state.seq+1})
 }
 function drawQR(url){
- const q=new QRCode(6,0);q.addData(url);q.make();
+ const q=new QRCode(url.length>100?9:6,0);q.addData(url);q.make();
  const c=$('canvas'),ctx=c.getContext('2d');c.width=c.height=(q.moduleCount+8)*6;
  ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#09090b';
  q.modules.forEach((row,y)=>row.forEach((on,x)=>{if(on)ctx.fillRect((x+4)*6,(y+4)*6,6,6)}))

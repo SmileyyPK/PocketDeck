@@ -93,12 +93,14 @@ class Handler(BaseHTTPRequestHandler):
             self.send(500,b'{}')
 
 
-def serve(address, deck, local, context=None, port=0):
+def serve(address, deck, local, context=None, port=0, hostname=None):
     server = ThreadingHTTPServer((address,port),Handler)
     server.scheme = 'https' if context else 'http'
     if context:
         server.socket = context.wrap_socket(server.socket,server_side=True)
     server.host = '%s:%d'%server.server_address
+    if hostname:
+        server.host = '%s:%d'%(hostname,server.server_address[1])
     server.deck, server.local = deck, local
     server.url = ''
     threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -112,6 +114,7 @@ def main():
     parser.add_argument('--settings',action='store_true')
     parser.add_argument('--ip')
     parser.add_argument('--self-test',action='store_true')
+    parser.add_argument('--hostname')
     parser.add_argument('--cert')
     parser.add_argument('--key')
     parser.add_argument('--sync-folder',default=os.getenv('POCKETDECK_SYNC_FOLDER'))
@@ -119,6 +122,10 @@ def main():
     args = parser.parse_args()
     if bool(args.cert) != bool(args.key):
         parser.error('Supply both --cert and --key')
+    if args.hostname:
+        args.hostname=args.hostname.lower().encode('idna').decode()
+        if len(args.hostname)>72 or not all(c.isalnum() or c in '.-' for c in args.hostname):
+            parser.error('Invalid host name')
     if args.self_test:
         for name in ['index.html','app.js','style.css','live.js','studio.js','automation.js','manifest.webmanifest','sw.js','icon.png','qr.js','icon.svg','fonts/SpaceGrotesk-Regular.ttf']:
             assert (WEB/name).stat().st_size>0
@@ -140,7 +147,7 @@ def main():
         if not private(ip):
             continue
         try:
-            remote = serve(ip,deck,False,context,args.port)
+            remote = serve(ip,deck,False,context,args.port,args.hostname)
             local.url = remote.scheme+'://'+remote.host
             break
         except OSError:

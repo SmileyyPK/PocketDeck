@@ -194,3 +194,31 @@ class Studio(unittest.TestCase):
             action.assert_called_once_with('volume','25')
             with self.assertRaises(ValueError):
                 self.deck.request(key,dict(op='tap',index=0,seq=2,rev=0,value=101))
+
+    def test_https_transport(self):
+        import ssl, shutil, subprocess, json
+        from http.client import HTTPSConnection
+        from pocketdeck.__main__ import serve
+        if not shutil.which('openssl'):
+            self.skipTest('No test certificate generator')
+        folder=self.path.parent
+        config=folder/'openssl.cnf'
+        config.write_text('[req]\ndistinguished_name=dn\nx509_extensions=ext\nprompt=no\n[dn]\nCN=localhost\n[ext]\nsubjectAltName=IP:127.0.0.1\nbasicConstraints=critical,CA:TRUE\n')
+        cert,key=folder/'cert.pem',folder/'key.pem'
+        subprocess.run(['openssl','req','-new','-newkey','rsa:2048','-x509','-days','1','-nodes',
+                        '-config',str(config),'-keyout',str(key),'-out',str(cert)],check=True,capture_output=True)
+        ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(cert,key)
+        self.deck.secure=True
+        server=serve('127.0.0.1',self.deck,False,ctx)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        conn=HTTPSConnection(*server.server_address,context=ssl.create_default_context(cafile=str(cert)),timeout=3)
+        self.addCleanup(conn.close)
+        conn.request('POST','/api',json.dumps({'op':'join'}),{'Origin':'https://'+server.host,
+                     'Content-Type':'application/json','X-Deck':self.deck.invite})
+        response=conn.getresponse()
+        self.assertEqual(response.status,200)
+        result=json.loads(response.read())
+        self.admin('approve',code=result['code'],remember=True)
+        self.assertTrue(self.deck.request(result['key'],dict(op='state'))['remembered'])

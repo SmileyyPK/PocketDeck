@@ -18,6 +18,9 @@ jobs:
       - run: python -m unittest -v
       - run: python -m pocketdeck --self-test
       - run: node --check pocketdeck/web/app.js
+      - run: node --check pocketdeck/web/live.js
+      - run: node --check pocketdeck/web/studio.js
+      - run: node --check pocketdeck/web/automation.js
       - run: python -m pip install playwright pillow
       - run: python -m playwright install chromium
       - run: python -m tests.browser
