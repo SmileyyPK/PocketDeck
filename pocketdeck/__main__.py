@@ -3,6 +3,7 @@ import ipaddress
 import json
 import mimetypes
 import socket
+import ssl
 import sys
 import threading
 import webbrowser
@@ -61,7 +62,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404,b'{}')
 
     def do_POST(self):
-        origin = 'http://'+self.server.host
+        origin = getattr(self.server,'scheme','http')+'://'+self.server.host
         if (self.path!='/api' or self.headers.get('Host')!=self.server.host
                 or self.headers.get('Origin')!=origin or self.headers.get('Content-Type')!='application/json'):
             return self.send(403,b'{}')
@@ -82,8 +83,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send(500,b'{}')
 
 
-def serve(address, deck, local):
-    server = ThreadingHTTPServer((address,0),Handler)
+def serve(address, deck, local, context=None, port=0):
+    server = ThreadingHTTPServer((address,port),Handler)
+    server.scheme = 'https' if context else 'http'
+    if context:
+        server.socket = context.wrap_socket(server.socket,server_side=True)
     server.host = '%s:%d'%server.server_address
     server.deck, server.local = deck, local
     server.url = ''
@@ -97,21 +101,33 @@ def main():
     parser.add_argument('--settings',action='store_true')
     parser.add_argument('--ip')
     parser.add_argument('--self-test',action='store_true')
+    parser.add_argument('--cert')
+    parser.add_argument('--key')
+    parser.add_argument('--port',type=int,default=8791)
     args = parser.parse_args()
+    if bool(args.cert) != bool(args.key):
+        parser.error('Supply both --cert and --key')
     if args.self_test:
         for name in ['index.html','app.js','style.css','qr.js','icon.svg','fonts/SpaceGrotesk-Regular.ttf']:
             assert (WEB/name).stat().st_size>0
         assert Deck(WEB/'missing.json').config['lang']=='en'
         return
     deck = Deck(Path.home()/'.pocketdeck'/'profiles.json', args.language)
+    context = None
+    cert = deck.path.with_name('cert.pem')
+    if args.cert or cert.exists() or cert.with_name('key.pem').exists():
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        context.load_cert_chain(args.cert or cert, args.key or cert.with_name('key.pem'))
+        deck.secure = True
     local = serve('127.0.0.1',deck,True)
     remote = None
     for ip in ([args.ip] if args.ip else addresses()):
         if not private(ip):
             continue
         try:
-            remote = serve(ip,deck,False)
-            local.url = 'http://'+remote.host
+            remote = serve(ip,deck,False,context,args.port)
+            local.url = remote.scheme+'://'+remote.host
             break
         except OSError:
             continue

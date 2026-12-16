@@ -4,6 +4,7 @@ import subprocess
 import time
 from pathlib import Path
 from threading import RLock
+from .devices import Devices, digest
 from .actions import execute
 
 ACTIONS = ('prev', 'next', 'timer', 'reset', 'down', 'play', 'up')
@@ -50,20 +51,19 @@ class Deck:
             self.config = data
         self.revision = 0
         self.admin = secrets.token_urlsafe(32)
-        self.pair_reset()
+        self.secure = False
+        self.devices = Devices(self.path.with_name("devices.json"))
+        self.pair_reset(not self.devices.entries)
         self.started = None
         self.elapsed = 0
         self.closed = False
         if language:
             self.save(dict(self.config, lang=language))
 
-    def pair_reset(self):
-        self.invite = secrets.token_urlsafe(24)
+    def pair_reset(self, offer=True):
+        self.invite = secrets.token_urlsafe(24) if offer else ''
         self.expires = self.clock()+120
-        self.pending = self.phone = ''
-        self.code = ''
-        self.sequence = 0
-        self.last_seen = None
+        self.pending = self.code = ''
 
     def save(self, data):
         if not valid(data):
@@ -82,37 +82,43 @@ class Deck:
             admin = local and token == self.admin
             if self.closed:
                 raise PermissionError
-            if not self.phone and now >= self.expires:
+            if self.invite and now >= self.expires:
                 self.pair_reset()
-            if op == 'join' and not self.phone and not self.pending and token == self.invite:
+            if op == 'join' and self.invite and not self.pending and token == self.invite:
                 self.pending = secrets.token_urlsafe(32)
                 self.code = f'{secrets.randbelow(1000000):06d}'
                 return dict(key=self.pending, code=self.code)
             if token and token == self.pending and op=='state':
                 return dict(wait=True,code=self.code,lang=self.config['lang'])
-            phone = bool(token and token==self.phone)
+            phone = self.devices.entries.get(digest(token)) if token else None
+            if phone and phone["remember"] and not self.secure:
+                raise PermissionError
             if not admin and not phone:
                 raise PermissionError
             if phone:
-                self.last_seen = now
+                phone['seen'] = now
             if op=='state':
                 pass
             elif admin and op=='approve' and self.pending and body['code']==self.code:
-                self.phone, self.pending = self.pending, ''
-                self.code = ''
+                self.devices.add(self.pending, body.get('role','control'),
+                                 self.secure and body.get('remember') is True)
+                self.pair_reset(False)
+            elif admin and op in ('invite','reject'):
+                self.pair_reset(op=='invite' or not self.devices.entries)
             elif admin and op=='disconnect':
-                self.pair_reset()
+                self.devices.remove(body.get('device'))
+                self.pair_reset(not self.devices.entries)
             elif admin and op=='quit':
                 self.closed = True
                 self.pair_reset()
-            elif admin and op=='save' and body['rev']==self.revision:
+            elif (admin or phone and phone['role']=='edit') and op=='save' and body['rev']==self.revision:
                 self.save(body['config'])
-            elif phone and op in ('tap','select'):
-                if (body['rev']!=self.revision or body['seq']!=self.sequence+1
+            elif phone and phone['role']!='view' and op in ('tap','select'):
+                if (body['rev']!=self.revision or body['seq']!=phone['seq']+1
                         or type(body['index']) is not int or body['index']<0):
                     raise ValueError
                 i = body['index']
-                self.sequence += 1
+                phone['seq'] += 1
                 if op=='select':
                     self.save(dict(self.config,selected=i))
                 else:
@@ -129,14 +135,17 @@ class Deck:
                         try:
                             self.run(key)
                         except (OSError,subprocess.SubprocessError):
-                            return dict(error='blocked',seq=self.sequence)
+                            return dict(error='blocked',seq=phone['seq'])
             else:
                 raise PermissionError
             seconds = self.elapsed + (now-self.started if self.started is not None else 0)
-            state = dict(config=self.config, rev=self.revision, seq=self.sequence,
+            state = dict(config=self.config, rev=self.revision, seq=phone['seq'] if phone else 0,
+                         role=phone['role'] if phone else 'admin',
+                         remembered=bool(phone and phone['remember']),
                          seconds=int(seconds), running=self.started is not None)
             if admin:
-                state.update(invite=self.invite if not self.phone else '',code=self.code,
-                             paired=bool(self.phone), online=self.last_seen is not None and now-self.last_seen<5,
+                devices = self.devices.list(now)
+                state.update(invite=self.invite,code=self.code,devices=devices,secure=self.secure,
+                             paired=bool(devices), online=any(d['online'] for d in devices),
                              ttl=max(0,int(self.expires-now)))
             return state

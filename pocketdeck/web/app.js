@@ -2,14 +2,20 @@
 const $=s=>document.querySelector(s), root=$('#root'), modal=$('#modal');
 const hash=new URLSearchParams(location.hash.slice(1)), demo=location.protocol==='file:';
 const admin=demo||!!hash.get('admin')||sessionStorage.getItem('role')==='admin';
-let key=hash.get('admin')||hash.get('join')||demo&&'preview'||sessionStorage.getItem('deck')||'';
+let key=hash.get('admin')||hash.get('join')||demo&&'preview'||sessionStorage.getItem('deck')||localStorage.getItem('trusted')||'';
 let joining=hash.has('join'), settings=hash.has('settings'), busy=false, state, drag, toastTimer;
 if(!demo) history.replaceState(null,'',location.pathname);
 let undo=[], lastView='', offline=true;
 const actions=['prev','next','timer','reset','down','play','up'];
 const icons=['←','→','◷','↺','−','▶','+','★','◆','●'];
 const colors=['#ff2a3d','#ab85ff','#44cdb0','#ffb04a','#65adff'];
+let editing=false;
 const strings={
+ view:['View only','Podgląd'],control:['Control','Sterowanie'],editRole:['Edit layout','Edycja układu'],
+ trust:['Remember on this browser','Zapamiętaj w tej przeglądarce'],invite:['Add device','Dodaj urządzenie'],
+ secure:['Scan using the same Wi-Fi. HTTPS enabled.','Zeskanuj w tej samej sieci Wi-Fi. HTTPS aktywny.'],
+ wake:['Keep screen awake','Nie wygaszaj ekranu'],vibrate:['Vibration','Wibracje'],remote:['Remote','Pilot'],
+ fullscreen:['Full screen','Pełny ekran'],unavailable:['Unavailable on this device','Niedostępne na tym urządzeniu'],
  prev:['Previous','Wstecz'],next:['Next','Dalej'],timer:['Start / pause','Start / pauza'],reset:['Reset','Wyzeruj'],
  down:['Quieter','Ciszej'],play:['Play / pause','Graj / pauza'],up:['Louder','Głośniej'],
  show:['Presentation','Prezentacja'],media:['Media','Multimedia'],edit:['Deck studio','Edytor panelu'],
@@ -67,9 +73,10 @@ async function send(op='state',extra={}){
   if(next.error){toast(t(next.error));state.seq=next.seq;return false}
   if(op==='quit'){stopped=true;modal.close();root.textContent=t('done');$('#options').hidden=true;status(t('lost'));return true}
   if(admin&&!demo){sessionStorage.setItem('deck',key);sessionStorage.setItem('role','admin')}
+  if(!admin&&next.remembered)localStorage.setItem('trusted',key);
   offline=false;state=next;render();return true
  }catch(e){
-  if(e===403){stopped=true;modal.close();root.innerHTML='<section class="center">'+t('revoked')+'</section>';status(t('lost'));sessionStorage.removeItem('deck')}
+  if(e===403){stopped=true;modal.close();root.innerHTML='<section class="center">'+t('revoked')+'</section>';status(t('lost'));sessionStorage.removeItem('deck');if(localStorage.getItem('trusted')===key)localStorage.removeItem('trusted')}
   else if(e===400||e===500)toast(t('changed'));
   else{offline=true;status(t('lost'));if(!state)root.textContent=t('lost')}
   return false
@@ -109,6 +116,8 @@ function edit(i){
   button(t('remove'),()=>commit(a=>a.splice(i,1))),button(t('cancel'),()=>modal.close()))
 }
 function phone(op,index){
+ if(state.role==='view')return toast(t('view'));
+ if(localStorage.vibrate==='1')navigator.vibrate?.(18);
  if(offline||(busy&&!polling)||document.hidden)return;
  send(op,{index,rev:state.rev,seq:state.seq+1})
 }
@@ -122,36 +131,60 @@ function pairing(){
  const box=$('#pair');
  box.innerHTML='<h2>'+t(state.paired?'paired':'pair')+'</h2>';
  if(demo||!state.url){box.append(t(demo?'demoInfo':'noip'));return}
- if(state.paired||state.code){
-  if(state.code){
-   const code=state.code;
-   box.innerHTML+='<div class="clock">'+code+'</div><p>'+t('wait')+'</p>';
-   box.append(button(t('approve'),()=>send('approve',{code}),'primary'))
-  }else box.append(t('active'));
-  box.append(button(t(state.paired?'disconnect':'reject'),()=>send('disconnect')))
- }else{
-  box.innerHTML+='<canvas></canvas><p>'+t('scan')+'</p><code>'+esc(state.url)+' · <span id="ttl"></span></code>';
-  drawQR(state.url+'/#join='+state.invite)
+ for(const d of state.devices||[]){
+  const line=document.createElement('p');
+  line.textContent=(d.online?'● ':'○ ')+d.id+' · '+t(d.role==='edit'?'editRole':d.role);
+  box.append(line,button(t('disconnect'),()=>send('disconnect',{device:d.id})))
  }
+ if(state.code){
+  const code=state.code;
+  box.insertAdjacentHTML('beforeend',`<div class="clock">${code}</div><p>${t('wait')}</p>
+   <select id="role"><option value="control">${t('control')}</option><option value="view">${t('view')}</option><option value="edit">${t('editRole')}</option></select>
+   ${state.secure?'<label><input type="checkbox" id="trust">'+t('trust')+'</label>':''}`);
+  box.append(button(t('approve'),()=>send('approve',{code,role:$('#role').value,remember:!!$('#trust')?.checked}),'primary'),
+   button(t('reject'),()=>send('reject')))
+ }else if(state.invite){
+  box.insertAdjacentHTML('beforeend','<canvas></canvas><p>'+t(state.secure?'secure':'scan')+'</p><code>'+esc(state.url)+' · <span id="ttl"></span></code>');
+  drawQR(state.url+'/#join='+state.invite)
+ }else box.append(button(t('invite'),()=>send('invite')))
+}
+let lock;
+async function awake(){
+ try{
+  if(document.hidden||localStorage.wake!=='1'){await lock?.release();return}
+  if(!lock||lock.released)lock=await navigator.wakeLock.request('screen')
+ }catch{toast(t('unavailable'))}
+}
+function phoneOptions(){
+ showDialog('<h2>'+t('settings')+'</h2>');
+ for(const id of ['wake','vibrate']){
+  const b=button(t(id),()=>{localStorage[id]=localStorage[id]==='1'?'0':'1';b.classList.toggle('on',localStorage[id]==='1');if(id==='wake')awake()});
+  b.classList.toggle('on',localStorage[id]==='1');b.disabled=id==='wake'?!navigator.wakeLock:!navigator.vibrate;modal.append(b)
+ }
+ if(document.fullscreenEnabled)modal.append(button(t('fullscreen'),()=>{modal.close();document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}));
+ if(state.role==='edit')modal.append(button(t(editing?'remote':'editRole'),()=>{editing=!editing;lastView='';modal.close();render()}));
+ modal.append(button(t('cancel'),()=>modal.close()))
 }
 function render(){
+ const studio=admin||editing;
+ if(!admin){$('#options').hidden=false;$('#options').onclick=phoneOptions}
  document.documentElement.lang=state.config?.lang||state.lang||'en';
  if(state.wait){root.innerHTML='<section class="center"><h2>PocketDeck</h2><div class="clock">'+state.code+'</div><p>'+t('wait')+'</p></section>';return}
  const cfg=state.config;
  status(t(demo?'demo':!admin||state.online?'ready':state.paired?'paused':'idle'),!!state.online||!admin);
- const view=[state.rev,state.invite,state.code,state.paired].join('/');
+ const view=[state.rev,state.invite,state.code,state.paired,JSON.stringify(state.devices)].join('/');
  if(view!==lastView){
   lastView=view;
   if(admin){
    $('#options').hidden=false;$('#options').title=t('settings');$('#options').onclick=options;
   }
-  root.innerHTML=(admin?`<div class="hero"><div><div class="kicker">${t('workspace')} / 01</div><h1>${t('edit')}</h1></div><div id="tools" class="row"></div></div>`:'')+
-   '<div class="tabs"></div><div class="'+(admin?'board':'')+'">'+
-   (admin?`<aside><h2>${t('actions')}</h2><small>${t('add')}</small><div class="library"></div></aside>`:'')+
-   '<section class="deck"><div class="clock" id="clock"></div><div class="grid"></div>'+(admin?'<small>'+t('tip')+'</small>':'')+'</section>'+(admin?'<aside id="pair"></aside>':'')+'</div>';
-  cfg.profiles.forEach((p,i)=>$('.tabs').append(button(nameOf(p,i),()=>admin?change(c=>c.selected=i):phone('select',i),cfg.selected===i?'on':'')));
-  if(admin){
-   pairing();
+  root.innerHTML=(studio?`<div class="hero"><div><div class="kicker">${t('workspace')} / 01</div><h1>${t('edit')}</h1></div><div id="tools" class="row"></div></div>`:'')+
+   '<div class="tabs"></div><div class="'+(studio?'board':'')+'">'+
+   (studio?`<aside><h2>${t('actions')}</h2><small>${t('add')}</small><div class="library"></div></aside>`:'')+
+   '<section class="deck"><div class="clock" id="clock"></div><div class="grid"></div>'+(studio?'<small>'+t('tip')+'</small>':'')+'</section>'+(admin?'<aside id="pair"></aside>':'')+'</div>';
+  cfg.profiles.forEach((p,i)=>$('.tabs').append(button(nameOf(p,i),()=>studio?change(c=>c.selected=i):phone('select',i),cfg.selected===i?'on':'')));
+  if(studio){
+   if(admin)pairing();
    $('#tools').append(button('↶ '+t('undo'),async()=>{if(undo.length&&!busy&&await send('save',{rev:state.rev,config:undo[undo.length-1]}))undo.pop()}),
     button(t('duplicate'),()=>change((c,p)=>{const copy=clone(p);copy.name=(nameOf(p,c.selected).slice(0,26)+' '+(c.profiles.length+1));c.selected=c.profiles.push(copy)-1})));
    $('.tabs').append(button('✎',()=>{const name=prompt(t('rename'),nameOf(profile(),cfg.selected));if(name)change((c,p)=>p.name=name.slice(0,32))}));
@@ -170,10 +203,10 @@ function render(){
    }
   }
   profile().tiles.forEach((item,i)=>{
-   const b=button('',()=>{if(admin)edit(i);else if(item.action!=='reset'||confirm(t('resetQ')))phone('tap',i)},'tile');
+   const b=button('',()=>{if(studio)edit(i);else if(item.action!=='reset'||confirm(t('resetQ')))phone('tap',i)},'tile');
    b.innerHTML='<strong>'+esc(item.icon)+'</strong>'+esc(item.label||t(item.action));
    b.style.setProperty('--c',item.color);b.style.gridColumn='span '+item.width;b.dataset.index=i;
-   if(admin){b.draggable=true;b.ondragstart=e=>{drag={i};e.dataTransfer.setData('text/plain',String(i))};b.ondragend=()=>drag=null}
+   if(studio){b.draggable=true;b.ondragstart=e=>{drag={i};e.dataTransfer.setData('text/plain',String(i))};b.ondragend=()=>drag=null}
    $('.grid').append(b)
   });
   if(settings&&admin){settings=false;options()}
@@ -182,7 +215,11 @@ function render(){
  $('#clock').textContent=[Math.floor(state.seconds/60),state.seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
  $('#clock').classList.toggle('live',!!state.running)
 }
-if(!admin)document.body.classList.add('phone');
+if(!admin){
+ document.body.classList.add('phone');
+ document.addEventListener('visibilitychange',awake);awake();
+ if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>toast(t('unavailable')))
+}
 async function poll(){
  if(stopped)return;
  if(!document.hidden&&!busy)await send(joining?'join':'state');
