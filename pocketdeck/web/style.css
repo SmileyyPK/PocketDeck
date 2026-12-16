@@ -46,3 +46,11 @@ code{font:12px Mono,monospace;overflow-wrap:anywhere;color:#b1b1bb}
 @media(max-width:950px){.board{grid-template-columns:1fr 1fr}.deck{grid-column:1/-1;grid-row:1}}
 @media(max-width:600px){.board{display:flex;flex-direction:column}.board>*{width:100%}.deck{order:-1}.hero{flex-wrap:wrap}header{font-size:18px}header span{font-size:10px}.tile{font-size:14px}.grid{gap:8px}}
 @media(orientation:landscape) and (max-height:520px){.phone header{height:44px}.phone .tabs{margin:5px}.phone .tile{min-height:86px}.phone .clock{font-size:27px;padding:0}.phone .deck{gap:6px}}
+.library{max-height:58vh;overflow:auto;scrollbar-width:thin}
+#tools{max-width:680px}#tools button{white-space:nowrap;font-size:14px}
+#count,[data-metric]{font:18px Mono,monospace;text-align:center;color:#ff7988}
+.tile:has([data-metric]) strong{display:none}
+.grid[style*="--height"] .tile{min-height:var(--height)}
+.grid{touch-action:pan-y}.tile{min-width:0}
+input[type=color]{height:38px;width:50px;padding:4px;vertical-align:middle}
+dialog{max-height:90dvh;overflow:auto}

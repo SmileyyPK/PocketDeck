@@ -46,3 +46,24 @@ class Studio(unittest.TestCase):
         self.assertTrue(self.deck.request(key,dict(op='state'))['remembered'])
         self.admin('disconnect')
         self.assertFalse(Deck(self.path).devices.entries)
+
+    def test_layout_and_countdown(self):
+        from pocketdeck.core import tile, valid
+        cfg = self.deck.config
+        profile = cfg['profiles'][0]
+        profile.update(portrait=[2,3],landscape=[4,5],background='#123456')
+        profile['tiles'] = [dict(tile('countdown'),minutes=2),dict(tile('folder'),target=1)]
+        self.admin('save',config=cfg,rev=0)
+        key = self.join()
+        def tap(i,n):
+            return self.deck.request(key,dict(op='tap',index=i,seq=n,rev=1))
+        tap(0,1)
+        self.now += 70
+        self.assertEqual(tap(0,2)['countdown']['left'],50)
+        self.now += 200
+        self.assertEqual(tap(0,3)['countdown']['left'],50)
+        self.assertEqual(tap(1,4)['config']['selected'],1)
+        self.now += 51
+        self.assertEqual(self.admin('state')['countdown']['left'],0)
+        profile['tiles'][0]['image'] = 'bad'
+        self.assertFalse(valid(cfg))

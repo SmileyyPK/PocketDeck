@@ -46,7 +46,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control','no-store')
         self.send_header('Referrer-Policy','no-referrer')
         self.send_header('X-Content-Type-Options','nosniff')
-        self.send_header('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
+        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
         self.end_headers()
         self.wfile.write(payload)
 
@@ -58,7 +58,7 @@ class Handler(BaseHTTPRequestHandler):
             name='/index.html'
         path = (WEB/name[1:]).resolve()
         if path.is_file() and WEB.resolve() in path.parents:
-            return self.send(200,path.read_bytes(),mimetypes.guess_type(str(path))[0] if path.suffix!='.js' else 'text/javascript')
+            return self.send(200,path.read_bytes(),{'.js':'text/javascript','.webmanifest':'application/manifest+json'}.get(path.suffix,mimetypes.guess_type(str(path))[0] or 'application/octet-stream'))
         self.send(404,b'{}')
 
     def do_POST(self):
@@ -68,7 +68,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403,b'{}')
         try:
             length = int(self.headers['Content-Length'])
-            if not 0<length<=65536:
+            if not 0<length<=2097152:
                 raise ValueError
             body = json.loads(self.rfile.read(length))
             result = self.server.deck.request(self.headers.get('X-Deck',''),body,self.server.local)

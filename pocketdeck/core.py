@@ -1,4 +1,6 @@
 import json
+import re
+from .widgets import Countdown, Metrics
 import secrets
 import subprocess
 import time
@@ -8,7 +10,9 @@ from .devices import Devices, digest
 from .actions import execute
 
 ACTIONS = ('prev', 'next', 'timer', 'reset', 'down', 'play', 'up')
-ICONS = ['←','→','◷','↺','−','▶','+','★','◆','●']
+WIDGETS = ('cpu','ram','disk','upload','download','temp','battery','clock')
+ACTIONS += ('countdown','focus','breakTime','folder') + WIDGETS
+ICONS = ['←','→','◷','↺','−','▶','+','★','◆','●','▤','◫','◈','◉','↑','↓','♨','ϟ','◷']
 COLORS = ['#ff2a3d','#ab85ff','#44cdb0','#ffb04a','#65adff']
 
 
@@ -23,19 +27,48 @@ def initial():
         dict(name='', tiles=[tile(k) for k in ACTIONS[4:]])], selected=0)
 
 
+def bounded(n, low, high):
+    return type(n) is int and low <= n <= high
+
+
+def color(value):
+    return isinstance(value,str) and bool(re.fullmatch(r'#[0-9a-fA-F]{6}',value))
+
+
+def valid_tile(t, count):
+    required = {'action','label','color','icon','width'}
+    return (isinstance(t,dict) and required <= t.keys()
+            and t.keys()-required <= {'endColor','target','minutes','image'}
+            and t['action'] in ACTIONS and isinstance(t['icon'],str) and len(t['icon'])<=12
+            and color(t['color']) and color(t.get('endColor','#000000'))
+            and isinstance(t['label'],str) and len(t['label'])<=30
+            and bounded(t['width'],1,8) and bounded(t.get('target',0),0,count-1)
+            and bounded(t.get('minutes',5),1,180)
+            and isinstance(t.get('image',''),str)
+            and len(t.get('image',''))<=32768
+            and re.fullmatch(r'(?:data:image/png;base64,[A-Za-z0-9+/=]+)?',t.get('image','')) is not None)
+
+
 def valid(config):
+    if not isinstance(config,dict) or config.keys() != {'lang','profiles','selected'}:
+        return False
     profiles = config['profiles']
-    return (config.keys() == {'lang','profiles','selected'} and config['lang'] in ('en','pl')
-            and isinstance(profiles,list) and 2 <= len(profiles) <= 16
-            and type(config['selected']) is int and 0 <= config['selected'] < len(profiles)
-            and all(p.keys()=={'name','tiles'} and isinstance(p['name'],str)
-                    and len(p['name'])<=32 and isinstance(p['tiles'], list)
-                    and len(p['tiles'])<=24 and all(
-                        t.keys()=={'action','label','color','icon','width'}
-                        and t['action'] in ACTIONS and t['icon'] in ICONS
-                        and t['color'] in COLORS and isinstance(t['label'],str)
-                        and len(t['label'])<=30 and type(t['width']) is int
-                        and t['width'] in (1,2,3,4) for t in p['tiles']) for p in profiles))
+    if not (config['lang'] in ('en','pl') and isinstance(profiles,list)
+            and 2 <= len(profiles) <= 16 and bounded(config['selected'],0,len(profiles)-1)):
+        return False
+    for p in profiles:
+        if not (isinstance(p,dict) and {'name','tiles'} <= p.keys()
+                and p.keys()-{'name','tiles'} <= {'portrait','landscape','background'}
+                and isinstance(p['name'],str) and len(p['name'])<=32
+                and color(p.get('background','#101012'))
+                and isinstance(p['tiles'],list) and len(p['tiles'])<=24
+                and all(valid_tile(t,len(profiles)) for t in p['tiles'])):
+            return False
+        for key in ('portrait','landscape'):
+            grid = p.get(key,[4,3])
+            if not (isinstance(grid,list) and len(grid)==2 and all(bounded(n,1,8) for n in grid)):
+                return False
+    return True
 
 
 class Deck:
@@ -56,6 +89,8 @@ class Deck:
         self.pair_reset(not self.devices.entries)
         self.started = None
         self.elapsed = 0
+        self.countdown = Countdown()
+        self.metrics = Metrics()
         self.closed = False
         if language:
             self.save(dict(self.config, lang=language))
@@ -122,8 +157,16 @@ class Deck:
                 if op=='select':
                     self.save(dict(self.config,selected=i))
                 else:
-                    key = self.config['profiles'][self.config['selected']]['tiles'][i]['action']
-                    if key=='reset':
+                    item = self.config['profiles'][self.config['selected']]['tiles'][i]
+                    key = item['action']
+                    if key=='folder':
+                        self.save(dict(self.config,selected=item.get('target',0)))
+                    elif key in WIDGETS:
+                        pass
+                    elif key in ('countdown','focus','breakTime'):
+                        self.countdown.toggle(now,key,25 if key=='focus' else 5 if key=='breakTime' else item.get('minutes',5))
+                    elif key=='reset':
+                        self.countdown.clear()
                         self.started, self.elapsed = None, 0
                     elif key=='timer':
                         if self.started is None:
@@ -142,6 +185,7 @@ class Deck:
             state = dict(config=self.config, rev=self.revision, seq=phone['seq'] if phone else 0,
                          role=phone['role'] if phone else 'admin',
                          remembered=bool(phone and phone['remember']),
+                         countdown=self.countdown.read(now), metrics=self.metrics.read(),
                          seconds=int(seconds), running=self.started is not None)
             if admin:
                 devices = self.devices.list(now)

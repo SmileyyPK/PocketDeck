@@ -42,7 +42,7 @@ const t=k=>strings[k][(state?.config?.lang||state?.lang)==='pl'?1:0];
 const esc=v=>String(v).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const clone=x=>JSON.parse(JSON.stringify(x));
 const makeTile=a=>({action:a,label:'',icon:icons[actions.indexOf(a)],color:colors[0],width:['up','down'].includes(a)?1:2});
-const preview={lang:'en',selected:0,profiles:[actions.slice(0,4),actions.slice(4)].map(list=>({name:'',tiles:list.map(makeTile)}))};
+const preview={lang:'en',selected:0,profiles:[actions.slice(0,4),actions.slice(4,7)].map(list=>({name:'',tiles:list.map(makeTile)}))};
 const profile=()=>state.config.profiles[state.config.selected];
 const nameOf=(p,i)=>p.name||t(i?'media':'show');
 function toast(msg){$('#toast').textContent=msg;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',4200)}
@@ -102,17 +102,17 @@ function edit(i){
  showDialog(`<h2>${t(item.action)}</h2><label>${t('label')}</label><input id="label" maxlength="30" value="${esc(item.label)}" placeholder="${t(item.action)}">
  <div class="row"><label>${t('icon')} <select id="icon"></select></label><label>${t('width')} <select id="width"></select></label></div>
  <div id="colors" class="row" aria-label="${t('color')}"></div><div class="row" id="moves"></div>`);
- for(const [id,list] of [['icon',icons],['width',[1,2,3,4]]]){
+ for(const [id,list] of [['icon',icons],['width',[1,2,3,4,5,6,7,8]]]){
   for(const x of list)$('#'+id).add(new Option(x,x,false,x===item[id]))
  }
- let color=item.color;
+ const apply=details(item);let color=item.color;
  for(const c of colors){
-  const b=button(c===color?'✓':' ',()=>{color=c;for(const child of $('#colors').children)child.textContent=child===b?'✓':' '});
+  const b=button(c===color?'✓':' ',()=>{color=c;$("#custom").value=c;for(const child of $('#colors').children)child.textContent=child===b?'✓':' '});
   b.style.background=c;b.style.color='#111';b.title=c;$('#colors').append(b)
  }
  const commit=fn=>{modal.close();if(rev===state.rev)change((c,p)=>fn(p.tiles));else toast(t('changed'))};
  for(const d of [-1,1])if(profile().tiles[i+d])$('#moves').append(button(t(d<0?'left':'right'),()=>commit(a=>a.splice(i+d,0,...a.splice(i,1)))));
- modal.append(button(t('save'),()=>commit(a=>Object.assign(a[i],{icon:$('#icon').value,width:+$('#width').value,label:$('#label').value,color})),'primary'),
+ modal.append(button(t('save'),()=>commit(a=>{Object.assign(a[i],{icon:$('#icon').value,width:+$('#width').value,label:$('#label').value,color});apply(a[i])}),'primary'),
   button(t('remove'),()=>commit(a=>a.splice(i,1))),button(t('cancel'),()=>modal.close()))
 }
 function phone(op,index){
@@ -181,14 +181,16 @@ function render(){
   root.innerHTML=(studio?`<div class="hero"><div><div class="kicker">${t('workspace')} / 01</div><h1>${t('edit')}</h1></div><div id="tools" class="row"></div></div>`:'')+
    '<div class="tabs"></div><div class="'+(studio?'board':'')+'">'+
    (studio?`<aside><h2>${t('actions')}</h2><small>${t('add')}</small><div class="library"></div></aside>`:'')+
-   '<section class="deck"><div class="clock" id="clock"></div><div class="grid"></div>'+(studio?'<small>'+t('tip')+'</small>':'')+'</section>'+(admin?'<aside id="pair"></aside>':'')+'</div>';
+   '<section class="deck"><div class="clock" id="clock"></div><div id="count" hidden></div><div class="grid"></div>'+(studio?'<small>'+t('tip')+'</small>':'')+'</section>'+(admin?'<aside id="pair"></aside>':'')+'</div>';
   cfg.profiles.forEach((p,i)=>$('.tabs').append(button(nameOf(p,i),()=>studio?change(c=>c.selected=i):phone('select',i),cfg.selected===i?'on':'')));
   if(studio){
-   if(admin)pairing();
+   if(admin)pairing();tools();
    $('#tools').append(button('↶ '+t('undo'),async()=>{if(undo.length&&!busy&&await send('save',{rev:state.rev,config:undo[undo.length-1]}))undo.pop()}),
     button(t('duplicate'),()=>change((c,p)=>{const copy=clone(p);copy.name=(nameOf(p,c.selected).slice(0,26)+' '+(c.profiles.length+1));c.selected=c.profiles.push(copy)-1})));
    $('.tabs').append(button('✎',()=>{const name=prompt(t('rename'),nameOf(profile(),cfg.selected));if(name)change((c,p)=>p.name=name.slice(0,32))}));
-   if(cfg.selected>1)$('.tabs').append(button('×',()=>{if(confirm(t('deleteQ')))change(c=>{c.profiles.splice(c.selected,1);c.selected=0})}));
+   if(cfg.selected>1)$('.tabs').append(button('×',()=>{if(confirm(t('deleteQ')))change(c=>{c.profiles.splice(c.selected,1);
+    for(const p of c.profiles)for(const tile of p.tiles)if(tile.target>=c.selected)tile.target=tile.target===c.selected?0:tile.target-1;
+    c.selected=0})}));
    for(const a of actions){
     const b=button('',()=>change((c,p)=>p.tiles.push(makeTile(a))));
     b.innerHTML='<b>'+makeTile(a).icon+'</b>'+t(a)+'<span>+</span>';
@@ -209,8 +211,10 @@ function render(){
    if(studio){b.draggable=true;b.ondragstart=e=>{drag={i};e.dataTransfer.setData('text/plain',String(i))};b.ondragend=()=>drag=null}
    $('.grid').append(b)
   });
+  arrange();
   if(settings&&admin){settings=false;options()}
  }
+ refreshWidgets();
  if($('#ttl'))$('#ttl').textContent=state.ttl+' s';
  $('#clock').textContent=[Math.floor(state.seconds/60),state.seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
  $('#clock').classList.toggle('live',!!state.running)
@@ -226,4 +230,3 @@ async function poll(){
  if(!demo)setTimeout(poll,document.hidden?2500:950)
 }
 document.addEventListener('visibilitychange',()=>{if(!demo){offline=true;if(!document.hidden&&!busy)send(joining?'join':'state')}});
-poll();
