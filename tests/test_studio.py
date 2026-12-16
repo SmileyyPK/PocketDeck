@@ -134,3 +134,19 @@ class Studio(unittest.TestCase):
             sock.sendall(ws.send(TextMessage(data=self.deck.admin)))
             ws.receive_data(sock.recv(4096))
             self.assertEqual(next(ws.events()).data,'refresh')
+
+    def test_integrations(self):
+        from unittest.mock import patch
+        from pocketdeck.integrations import integration, hub_entry
+        with patch.dict('os.environ',{'POCKETDECK_HA_HOST':'ha.example','POCKETDECK_HA_TOKEN':'test',
+                                      'SMILEYYHUB_DATA_DIR':str(self.path.parent)}):
+            with patch('pocketdeck.integrations.api') as api:
+                integration('hue','light.desk')
+                api.assert_called_once_with('ha.example','/api/services/light/toggle','test','POST',{'entity_id':'light.desk'})
+                with self.assertRaises(ValueError):
+                    integration('hue','switch.desk')
+            folder=self.path.parent/'Modules/fastqr'
+            folder.mkdir(parents=True)
+            (folder/'module.json').write_text('{"entry":"FastQR.exe"}')
+            (folder/'FastQR.exe').touch()
+            self.assertEqual(hub_entry('fastqr'),str((folder/'FastQR.exe').resolve()))

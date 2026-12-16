@@ -6,3 +6,4 @@ screen-brightness-control>=0.24; sys_platform=="win32"
 wsproto>=1.2,<2
 pystray>=0.19
 Pillow>=10
+obsws-python>=1.8,<2

@@ -13,8 +13,8 @@ from .actions import execute
 
 ACTIONS = ('prev', 'next', 'timer', 'reset', 'down', 'play', 'up')
 WIDGETS = ('cpu','ram','disk','upload','download','temp','battery','clock')
-ACTIONS += ('countdown','focus','breakTime','folder') + WIDGETS + ('macro',)
-ICONS = ['←','→','◷','↺','−','▶','+','★','◆','●','▤','◫','◈','◉','↑','↓','♨','ϟ','◷','▶']
+ACTIONS += ('countdown','focus','breakTime','folder') + WIDGETS + ('macro','track')
+ICONS = ['←','→','◷','↺','−','▶','+','★','◆','●','▤','◫','◈','◉','↑','↓','♨','ϟ','◷','▶','♫']
 COLORS = ['#ff2a3d','#ab85ff','#44cdb0','#ffb04a','#65adff']
 
 
@@ -99,6 +99,7 @@ class Deck:
         self.closed = False
         self.pinned = True
         self.pointer_ids = set()
+        self.track = {}
         if language:
             self.save(dict(self.config, lang=language))
 
@@ -212,7 +213,7 @@ class Deck:
                         self.automation.start(item.get('macro',''),body.get('hold') is True,body.get('confirmed') is True)
                     elif key=='folder':
                         self.save(dict(self.config,selected=item.get('target',0)))
-                    elif key in WIDGETS:
+                    elif key in WIDGETS or key=='track':
                         pass
                     elif key in ('countdown','focus','breakTime'):
                         self.countdown.toggle(now,key,25 if key=='focus' else 5 if key=='breakTime' else item.get('minutes',5))
@@ -233,7 +234,7 @@ class Deck:
             else:
                 raise PermissionError
             seconds = self.elapsed + (now-self.started if self.started is not None else 0)
-            state = dict(catalog=self.automation.catalog(), working=self.automation.busy(),
+            state = dict(track=self.track,catalog=self.automation.catalog(), working=self.automation.busy(),
                          failed=self.automation.failed,config=self.config, rev=self.revision, seq=phone['seq'] if phone else 0,
                          role=phone['role'] if phone else 'admin',
                          pointer=bool(phone and phone["id"] in self.pointer_ids),

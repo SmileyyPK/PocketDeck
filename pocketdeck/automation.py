@@ -1,5 +1,6 @@
 """Desktop-owned named actions. Layouts only refer to opaque IDs."""
 import json
+from . import integrations
 import os
 import subprocess
 import sys
@@ -10,7 +11,7 @@ from urllib.parse import urlsplit, quote
 
 KINDS = ('wait','shortcut','app','path','url','paste','screenshot','leftDesk','rightDesk',
          'spotify','obsidian','discordMute','discordDeaf','volume','play','up','down',
-         'focus','timer','profile','brightness','microphone','sleep','lock')
+         'focus','timer','profile','brightness','microphone','sleep','lock') + integrations.KINDS
 
 
 def validate(steps):
@@ -35,6 +36,8 @@ def validate(steps):
 
 
 def desktop(kind, value):
+    if kind in integrations.KINDS:
+        return integrations.integration(kind,value)
     mac = sys.platform=='darwin'
     if kind=='url':
         if not webbrowser.open(value):

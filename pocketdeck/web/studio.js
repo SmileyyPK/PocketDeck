@@ -1,10 +1,10 @@
 'use strict';
 const widgets=['cpu','ram','disk','upload','download','temp','battery','clock'];
 
-actions.push('countdown','focus','breakTime','folder',...widgets,'macro');
-icons.push('▤','◫','◈','◉','↑','↓','♨','ϟ','◷','▶');
+actions.push('countdown','focus','breakTime','folder',...widgets,'macro','track');
+icons.push('▤','◫','◈','◉','↑','↓','♨','ϟ','◷','▶','♫');
 Object.assign(strings,{
- login:['Open at login','Uruchamiaj przy logowaniu'],pin:['Pin profile','Przypnij profil'],auto:['Follow active app','Śledź aktywną aplikację'],
+ track:['Now playing','Teraz gra'],login:['Open at login','Uruchamiaj przy logowaniu'],pin:['Pin profile','Przypnij profil'],auto:['Follow active app','Śledź aktywną aplikację'],
  apps:['App names, separated by commas','Nazwy aplikacji oddzielone przecinkami'],
  countdown:['Countdown','Minutnik'],focus:['Pomodoro · 25','Pomodoro · 25'],breakTime:['Break · 5','Przerwa · 5'],
  folder:['Open panel','Otwórz panel'],cpu:['CPU','CPU'],ram:['RAM','RAM'],disk:['Free disk','Wolne miejsce'],
@@ -98,6 +98,12 @@ function details(item){
 }
 let previousTime=0;
 function refreshWidgets(){
+ for(const el of document.querySelectorAll('.track')){
+  const m=state.track||{};
+  el.querySelector('span').textContent=m.title?[m.artist,m.title].join(' · '):'Spotify';
+  const progress=el.querySelector('progress');progress.max=m.duration||1;progress.value=m.position||0;
+  const img=el.querySelector('img');img.hidden=!m.image;if(m.image&&img.src!==m.image)img.src=m.image
+ }
  const timer=state.countdown;
  if(!timer)return;
  if(previousTime&&timer.mode&&!timer.left)toast(t('finished'));
@@ -117,6 +123,7 @@ function arrange(){
  if(p.background)$('.deck').style.background=p.background;
  for(const [i,tile] of p.tiles.entries()){
   const b=grid.children[i];b.style.gridColumn='span '+Math.min(cols,tile.width);
+  if(tile.action==='track'){b.classList.add('track');b.innerHTML='<img hidden alt="" width="44"><span></span><progress></progress>';continue}
   if(tile.action==='macro')bindMacro(b,tile,i);
   if(tile.endColor)b.style.background='linear-gradient(135deg,'+tile.color+'66,'+tile.endColor+')';
   if(tile.image){const img=new Image(40,40);img.src=tile.image;b.firstChild.replaceChildren(img)}

@@ -6,7 +6,7 @@ import socket
 import ssl
 import sys
 import threading
-from . import shell
+from . import shell, integrations
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from .core import Deck
@@ -123,6 +123,7 @@ def main():
         assert Deck(WEB/'missing.json').config['lang']=='en'
         return
     deck = Deck(Path.home()/'.pocketdeck'/'profiles.json', args.language)
+    threading.Thread(target=integrations.watch_music,args=(deck,),daemon=True).start()
     context = None
     cert = deck.path.with_name('cert.pem')
     if args.cert or cert.exists() or cert.with_name('key.pem').exists():

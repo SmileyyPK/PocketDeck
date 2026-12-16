@@ -1,6 +1,10 @@
 'use strict';
 
 const kinds={
+ hub:['SmileyyHub · module ID','SmileyyHub · ID modułu'],obsScene:['OBS · scene','OBS · scena'],obsRecord:['OBS · record','OBS · nagrywanie'],
+ obsSource:['OBS · scene|source','OBS · scena|źródło'],obsMic:['OBS · microphone','OBS · mikrofon'],home:['Home Assistant · entity','Home Assistant · encja'],
+ hue:['Hue · HA light','Hue · światło HA'],spotifyPlay:['Spotify · play','Spotify · odtwórz'],spotifyPause:['Spotify · pause','Spotify · pauza'],
+ noteOpen:['Open Obsidian note','Otwórz notatkę Obsidian'],
  wait:['Delay (s)','Opóźnienie (s)'],shortcut:['Shortcut · ctrl+s','Skrót · ctrl+s'],app:['Application','Aplikacja'],
  path:['File / folder','Plik / folder'],url:['Website','Strona WWW'],paste:['Paste text','Wklej tekst'],
  screenshot:['Screenshot','Zrzut ekranu'],leftDesk:['Previous desktop','Poprzedni pulpit'],rightDesk:['Next desktop','Następny pulpit'],
@@ -40,7 +44,7 @@ function macroForm(key){
     for(const k of Object.keys(kinds))select.add(new Option(t(k),k,false,k===step[0]));
     select.onchange=()=>{step[0]=select.value;step[1]='';draw()};
     input.value=step[1];input.maxLength=2048;input.oninput=()=>step[1]=input.value;
-    input.hidden=!['wait','shortcut','app','path','url','paste','spotify','obsidian','volume','brightness','profile'].includes(step[0]);
+    input.hidden=!['hub','obsScene','obsSource','obsMic','home','hue','noteOpen','wait','shortcut','app','path','url','paste','spotify','obsidian','volume','brightness','profile'].includes(step[0]);
     row.append(select,button('↑',()=>{if(i){steps.splice(i-1,0,...steps.splice(i,1));draw()}}),
      button('×',()=>{steps.splice(i,1);draw()}),input);list.append(row)
    })
