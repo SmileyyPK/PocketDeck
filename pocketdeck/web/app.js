@@ -49,6 +49,22 @@ const strings = {
     'Connection failed. Check the player and reconnect.',
     'Błąd połączenia. Sprawdź odtwarzacz i połącz ponownie.',
   ],
+  autoTls: ['Set up HTTPS automatically', 'Skonfiguruj HTTPS automatycznie'],
+  advancedTls: ['Advanced settings', 'Ustawienia zaawansowane'],
+  autoHint: [
+    'Create a local certificate or display its QR code again. This replaces manual HTTPS settings. Use a trusted Wi-Fi network.',
+    'Utwórz lokalny certyfikat lub ponownie wyświetl jego kod QR. Ta opcja zastąpi ręczne ustawienia HTTPS. Użyj zaufanej sieci Wi-Fi.',
+  ],
+  noTlsAddress: ['Connect to a private network and restart without HTTPS flags.', 'Połącz się z siecią prywatną i uruchom aplikację ponownie bez parametrów HTTPS.'],
+  scanTls: [
+    'Scan within 5 minutes on the same Wi-Fi. Only trust the downloaded CA if its SHA-256 fingerprint matches. A trusted CA can certify other sites too.',
+    'Zeskanuj w ciągu 5 minut w tej samej sieci Wi-Fi. Zaufaj pobranemu certyfikatowi CA tylko po porównaniu odcisku SHA-256. Zaufany urząd może też wystawiać certyfikaty dla innych stron.',
+  ],
+  phoneTls: [
+    'iPhone: install the profile in Settings, then enable trust under General → About → Certificate Trust Settings. Android: in Security settings choose Install certificate → CA certificate.',
+    'iPhone: zainstaluj profil w Ustawieniach i włącz zaufanie w Ogólne → To urządzenie → Ustawienia zaufania certyfikatów. Android: w ustawieniach zabezpieczeń wybierz Zainstaluj certyfikat → Certyfikat CA.',
+  ],
+  finishTls: ['Quit and reopen PocketDeck, then scan the pairing QR code.', 'Zamknij całkowicie PocketDeck i uruchom ponownie. Potem zeskanuj kod parowania.'],
   tlsSetup: ['HTTPS settings', 'Ustawienia HTTPS'],
   tlsHint: [
     'Enter local paths to a matching certificate and key. The certificate must be trusted by the phone and match the host.',
@@ -293,6 +309,30 @@ function showDialog(html) {
   modal.showModal();
 }
 function tlsSetup() {
+  showDialog(`<h2>${t('tlsSetup')}</h2><p>${t('autoHint')}</p><p id="autoStatus"></p>`);
+  const start = button(t('autoTls'), async () => {
+    start.disabled = true;
+    try {
+      const result = await request({ op: 'autoTls' });
+      if (!modal.open || !start.isConnected) return;
+      if (result.error) {
+        $('#autoStatus').textContent = t(result.error);
+        return;
+      }
+      showDialog(`<h2>${t('tlsSetup')}</h2><p>${t('scanTls')}</p>
+        <canvas id="caQR"></canvas><code style="overflow-wrap:anywhere">${esc(result.fingerprint)}</code>
+        <p>${t('phoneTls')}</p><strong>${t('finishTls')}</strong>`);
+      drawQR(result.link, $('#caQR'));
+      modal.append(button('OK', () => modal.close(), 'primary'));
+    } catch {
+      if ($('#autoStatus')) $('#autoStatus').textContent = t('invalidTls');
+    } finally {
+      start.disabled = false;
+    }
+  }, 'primary');
+  modal.append(start, button(t('advancedTls'), manualTls), button(t('cancel'), () => modal.close()));
+}
+function manualTls() {
   showDialog(
     `<h2>${t('tlsSetup')}</h2><p>${t('tlsHint')}</p><input id="cert" placeholder="~/.pocketdeck/cert.pem"><input id="keyPath" placeholder="~/.pocketdeck/key.pem"><input id="host" placeholder="${t('hostName')}"><p id="tlsStatus"></p>`,
   );
@@ -414,11 +454,11 @@ function phone(op, index) {
   if (offline || (busy && !polling) || document.hidden) return;
   send(op, { index, rev: state.rev, seq: state.seq + 1 });
 }
-function drawQR(url) {
+function drawQR(url, canvas = $('#pair canvas')) {
   const q = new QRCode(url.length > 100 ? 9 : 6, 0);
   q.addData(url);
   q.make();
-  const c = $('canvas'),
+  const c = canvas,
     ctx = c.getContext('2d');
   c.width = c.height = (q.moduleCount + 8) * 6;
   ctx.fillStyle = 'white';

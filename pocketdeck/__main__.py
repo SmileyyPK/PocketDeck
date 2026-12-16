@@ -181,6 +181,11 @@ def main():
         ]:
             assert (WEB / name).stat().st_size > 0
         assert Deck(WEB / "missing.json").config["lang"] == "en"
+        from tempfile import TemporaryDirectory
+        from .autotls import prepare
+
+        with TemporaryDirectory() as tmp:
+            prepare(Path(tmp), "192.168.1.1")
         from .spotify import manager
 
         assert manager("0" * 32).redirect_uri.startswith("http://127.0.0.1:")
@@ -190,17 +195,22 @@ def main():
     )
     threading.Thread(target=audio.watch, args=(deck,), daemon=True).start()
     threading.Thread(target=integrations.watch_music, args=(deck,), daemon=True).start()
-    try:
-        context, host = transport.load(deck.path.parent, args.cert, args.key, args.hostname)
-        deck.secure = context is not None
-    except (OSError, ValueError, TypeError, KeyError):
-        deck.tls_error = True
-        context, host = None, None
     local = serve("127.0.0.1", deck, True)
     remote = None
+    deck.auto_address = None
     for ip in [args.ip] if args.ip else addresses():
-        if deck.tls_error or not private(ip):
+        if not private(ip):
             continue
+        if not (args.cert or args.key or args.hostname):
+            deck.auto_address = ip
+        try:
+            context, host = transport.load(
+                deck.path.parent, args.cert, args.key, args.hostname, ip
+            )
+            deck.secure = context is not None
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            deck.tls_error = True
+            break
         try:
             remote = serve(ip, deck, False, context, args.port, host)
             local.url = remote.scheme + "://" + remote.host

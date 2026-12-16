@@ -9,7 +9,7 @@ Na Windowsie x64 otwórz PocketDeck-Windows.exe. Na Macu rozpakuj ZIP dla swojeg
 ## Pierwsze połączenie
 
 1. Połącz telefon i komputer z tą samą zaufaną siecią prywatną. Podstawowe sterowanie bez skonfigurowanego certyfikatu korzysta z nieszyfrowanego HTTP.
-2. Dla pada, makr, zapamiętywania urządzeń i gładzika otwórz Ustawienia → Ustawienia HTTPS. Wskaż lokalne ścieżki do certyfikatu i odpowiadającego mu klucza. Certyfikat musi pasować do adresu komputera i być zaufany na telefonie. Uruchom PocketDeck ponownie.
+2. Dla pada, makr, zapamiętywania urządzeń i gładzika otwórz Ustawienia → Ustawienia HTTPS. Wybierz **Skonfiguruj HTTPS automatycznie** i w ciągu 5 minut zeskanuj kod telefonem w tej samej zaufanej sieci Wi-Fi. Przed włączeniem zaufania porównaj cały odcisk SHA-256 z ekranem komputera. Jeśli nie możesz go sprawdzić, nie instaluj certyfikatu. Zaufany urząd może wystawiać certyfikaty również dla innych stron. Na iPhonie zainstaluj profil i włącz zaufanie w Ustawienia → Ogólne → To urządzenie → Ustawienia zaufania certyfikatów. Na Androidzie w zabezpieczeniach wybierz instalację certyfikatu CA. Zamknij PocketDeck całkowicie i uruchom ponownie. Własne pliki możesz wskazać w ustawieniach zaawansowanych.
 3. Zeskanuj QR. Zatwierdź telefon na komputerze tylko wtedy, gdy sześciocyfrowe kody są zgodne. Wybierz rolę. Dostęp do gładzika nadajesz osobno.
 4. Zacznij od szablonu panelu, dostosuj kafelki w edytorze i wyeksportuj kopię JSON przed większymi zmianami.
 

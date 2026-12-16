@@ -4,13 +4,17 @@
 
 The desktop editor runs on a separate loopback port. By default the phone server binds one private IPv4 address on port 8791. Set a stable address with a DHCP reservation or a local DNS name. Each computer needs its own certificate and settings directory.
 
-For HTTPS, supply a certificate chain valid for that IP or DNS name and trusted by the phone, plus its matching private key. Use the existing trust setup on your devices. Never send the private key to the phone. For example, with a local DNS name that resolves to the Mac, run
+In **Settings → HTTPS settings → Set up HTTPS automatically**, PocketDeck creates a local certificate authority and a server certificate for the selected LAN IP. This replaces the saved HTTPS configuration. The QR code serves only the public CA certificate over HTTP for five minutes. Use trusted Wi-Fi. Compare the entire SHA-256 fingerprint on the phone with the desktop before trusting it. If you cannot verify it, stop. A trusted CA can certify other websites too. Keep the private files in `~/.pocketdeck/auto-tls` on this computer and remove the CA from the phone when no longer needed.
+
+Install the profile and enable full certificate trust on iOS, or install a CA certificate in Android security settings. Quit and reopen PocketDeck, then scan the separate pairing code. Repeat setup for another phone or an expired QR code. On startup the app renews the 90-day server certificate when fewer than 21 days remain or the IP changes. The CA stays the same. Explicit command-line HTTPS options take precedence.
+
+For manual setup, supply a certificate chain valid for that IP or DNS name and trusted by the phone, plus its matching private key. Use the existing trust setup on your devices. Never send the private key to the phone. For example, with a local DNS name that resolves to the Mac, run
 
 ```sh
 python -m pocketdeck --ip 192.168.1.23 --hostname studio.local --cert /path/to/chain.pem --key /path/to/private.pem
 ```
 
-Use **Settings → HTTPS settings** on the computer to enter absolute paths and an optional DNS name, then restart. Only paths and the name are stored in transport.json. Command line paths take priority. The packaged application also detects `~/.pocketdeck/cert.pem` and `~/.pocketdeck/key.pem`. A missing half of the pair or an invalid certificate disables the phone server until corrected in the local editor. Without either file the basic controls still use HTTP. Do not use HTTP on shared networks. Never forward the port to the internet.
+Use **Settings → HTTPS settings → Advanced settings** on the computer to enter absolute paths and an optional DNS name, then restart. Only paths and the name are stored in transport.json. Command line paths take priority. The packaged application also detects `~/.pocketdeck/cert.pem` and `~/.pocketdeck/key.pem`. A missing half of the pair or an invalid certificate disables the phone server until corrected in the local editor. Without either file the basic controls still use HTTP. Do not use HTTP on shared networks. Never forward the port to the internet.
 
 Scan the QR code, compare both codes and choose a role. View only displays the current layout. Control can change panels and use configured controls. Edit also changes shared layouts. Only the local editor defines macros. Any controlling device can run actions placed on the deck. Review layouts and actions before sharing. A permission to edit also permits placing existing macros on tiles.
 

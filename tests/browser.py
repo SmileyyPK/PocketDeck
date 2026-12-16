@@ -27,6 +27,13 @@ def check(tmp, pw):
         expect(page.locator(".library button:visible")).to_have_count(1)
         page.get_by_placeholder("Find a control").fill("")
         page.locator("#options").click()
+        deck.auto_address = "127.0.0.1"
+        page.get_by_text("HTTPS settings", exact=True).click()
+        page.get_by_text("Set up HTTPS automatically", exact=True).click()
+        expect(page.locator("#caQR")).to_be_visible()
+        expect(page.locator("#modal code")).to_have_text(re.compile(r"^[A-F0-9:]{95}$"))
+        page.get_by_text("OK", exact=True).click()
+        page.locator("#options").click()
         page.get_by_text("Spotify", exact=True).click()
         expect(page.locator("#spotifyState")).to_have_text("Disconnected")
         expect(page.locator("#modal code")).to_have_text("http://127.0.0.1:8792/callback")

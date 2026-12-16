@@ -316,6 +316,15 @@ class Deck:
             elif admin and op == "spotifyDisconnect":
                 self.spotify.disconnect()
                 self.track = {}
+            elif admin and op == "autoTls":
+                from . import autotls
+
+                if not getattr(self, "auto_address", None):
+                    return dict(error="noTlsAddress")
+                try:
+                    return autotls.enable(self.path.parent, self.auto_address)
+                except (ValueError, OSError, TypeError):
+                    return dict(error="invalidTls")
             elif admin and op == "transport":
                 try:
                     transport.configure(self.path.parent, body)

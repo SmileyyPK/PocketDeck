@@ -32,10 +32,14 @@ def configure(folder, settings):
     tmp.replace(folder / "transport.json")
 
 
-def load(folder, cert=None, key=None, host=None):
+def load(folder, cert=None, key=None, host=None, address=None):
     config = folder / "transport.json"
     if not cert and config.exists():
         data = json.loads(config.read_text("utf8"))
+        if data.get("automatic"):
+            from .autotls import prepare
+
+            return prepare(folder, address)[0], ""
         cert, key = data["cert"], data["key"]
         host = host or data["host"]
     name = hostname(host)
