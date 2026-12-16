@@ -1,10 +1,23 @@
 'use strict';
 let previewMode = 'portrait';
-const widgets = ['cpu', 'ram', 'disk', 'upload', 'download', 'temp', 'battery', 'clock'];
+const widgets = [
+  'cpu',
+  'ram',
+  'disk',
+  'upload',
+  'download',
+  'temp',
+  'battery',
+  'clock',
+  'downloadly',
+  'appLoad',
+];
 
 actions.push('countdown', 'focus', 'breakTime', 'folder', ...widgets, 'macro', 'track', 'level', 'mic');
-icons.push('▤', '◫', '◈', '◉', '↑', '↓', '♨', 'ϟ', '◷', '▶', '♫', '◖', '◉');
+icons.push('▤', '◫', '◈', '◉', '↑', '↓', '♨', 'ϟ', '◷', '⇣', '◔', '▶', '♫', '◖', '◉');
 Object.assign(strings, {
+  downloadly: ['Downloadly', 'Downloadly'],
+  appLoad: ['Top CPU app', 'Największe użycie CPU'],
   theme: ['Theme', 'Motyw'],
   computers: ['Computers', 'Komputery'],
   saveComputer: ['Save HTTPS address', 'Zapisz adres HTTPS'],
@@ -184,7 +197,7 @@ function tools() {
       const sets = {
         show: actions.slice(0, 4),
         media: actions.slice(4, 7),
-        monitor: widgets,
+        monitor: widgets.filter((name) => name !== 'appLoad'),
         study: ['focus', 'breakTime', 'countdown', 'reset', 'clock', 'play'],
       };
       for (const [name, list] of Object.entries(sets))

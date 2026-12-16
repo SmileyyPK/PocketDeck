@@ -9,34 +9,38 @@ import webbrowser
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-from . import integrations
+from . import companions, integrations
 
 KINDS = (
-    "wait",
-    "shortcut",
-    "app",
-    "path",
-    "url",
-    "paste",
-    "screenshot",
-    "leftDesk",
-    "rightDesk",
-    "spotify",
-    "obsidian",
-    "discordMute",
-    "discordDeaf",
-    "volume",
-    "play",
-    "up",
-    "down",
-    "focus",
-    "timer",
-    "profile",
-    "brightness",
-    "microphone",
-    "sleep",
-    "lock",
-) + integrations.KINDS
+    (
+        "wait",
+        "shortcut",
+        "app",
+        "path",
+        "url",
+        "paste",
+        "screenshot",
+        "leftDesk",
+        "rightDesk",
+        "spotify",
+        "obsidian",
+        "discordMute",
+        "discordDeaf",
+        "volume",
+        "play",
+        "up",
+        "down",
+        "focus",
+        "timer",
+        "profile",
+        "brightness",
+        "microphone",
+        "sleep",
+        "lock",
+    )
+    + integrations.KINDS
+    + companions.KINDS
+)
 
 
 def validate(steps):
@@ -65,6 +69,8 @@ def validate(steps):
 
 
 def desktop(kind, value):
+    if kind in companions.KINDS:
+        return companions.run(kind, value)
     if kind in integrations.KINDS:
         return integrations.integration(kind, value)
     mac = sys.platform == "darwin"
@@ -97,10 +103,7 @@ def desktop(kind, value):
             )
         return
     if kind == "brightness":
-        import screen_brightness_control as sbc
-
-        sbc.set_brightness(int(value))
-        return
+        return companions.brightness(int(value))
     if kind == "microphone":
         if mac:
             subprocess.run(

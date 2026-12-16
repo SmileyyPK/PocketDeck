@@ -14,7 +14,18 @@ from .spotify import Player
 from .widgets import Countdown, Metrics
 
 ACTIONS = ("prev", "next", "timer", "reset", "down", "play", "up")
-WIDGETS = ("cpu", "ram", "disk", "upload", "download", "temp", "battery", "clock")
+WIDGETS = (
+    "cpu",
+    "ram",
+    "disk",
+    "upload",
+    "download",
+    "temp",
+    "battery",
+    "clock",
+    "downloadly",
+    "appLoad",
+)
 ACTIONS += (
     ("countdown", "focus", "breakTime", "folder") + WIDGETS + ("macro", "track", "level", "mic")
 )
@@ -38,6 +49,8 @@ ICONS = [
     "♨",
     "ϟ",
     "◷",
+    "⇣",
+    "◔",
     "▶",
     "♫",
     "◖",
@@ -382,7 +395,9 @@ class Deck:
                 pointer=bool(phone and phone["id"] in self.pointer_ids),
                 remembered=bool(phone and phone["remember"]),
                 countdown=self.countdown.read(now),
-                metrics=self.metrics.read(),
+                metrics=self.metrics.read(
+                    self.config["profiles"][self.config["selected"]]["tiles"]
+                ),
                 seconds=int(seconds),
                 running=self.started is not None,
             )

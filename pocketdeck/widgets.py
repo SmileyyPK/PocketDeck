@@ -2,6 +2,8 @@ import os
 import shutil
 import time
 
+from . import companions
+
 try:
     import psutil
 except ImportError:
@@ -13,11 +15,18 @@ class Metrics:
         self.last = None
         self.values = {}
 
-    def read(self):
+    def read(self, tiles=()):
         now = time.monotonic()
         if self.last and now - self.last[0] < 1:
             return self.values
         data = {"disk": f"{shutil.disk_usage(os.path.expanduser('~')).free / 2**30:.1f} GB"}
+        if any(t["action"] == "downloadly" for t in tiles):
+            companions.mailbox().mkdir(parents=True, exist_ok=True)
+            job = companions.status("downloadly")
+            if job:
+                data["downloadly"] = (
+                    "Ⅱ " if job.get("state") == "paused" else "↓ "
+                ) + f"{job.get('progress', 0):.0%}"
         if psutil:
             try:
                 data["cpu"] = f"{psutil.cpu_percent():.0f}%"
@@ -29,6 +38,16 @@ class Metrics:
                         speed = max(0, getattr(net, attr) - getattr(old, attr)) / dt
                         data[name] = f"{speed / 1e6:.2f} MB/s"
                 self.last = now, net
+                if any(t["action"] == "appLoad" for t in tiles):
+                    highest = 0
+                    for proc in psutil.process_iter():
+                        try:
+                            cpu = proc.cpu_percent()
+                            if cpu > highest:
+                                data["appLoad"] = f"{proc.name()} {cpu:.0f}%"
+                                highest = cpu
+                        except psutil.Error:
+                            continue
                 battery = psutil.sensors_battery()
                 if battery:
                     data["battery"] = (

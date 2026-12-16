@@ -1,6 +1,15 @@
 'use strict';
 
 const kinds = {
+  clipzy: ['Clipzy · history', 'Clipzy · historia'],
+  clipzyPin: ['Clipzy · pinned text №', 'Clipzy · przypięty tekst nr'],
+  fastqr: ['FastQR · clipboard QR', 'FastQR · QR ze schowka'],
+  translateit: ['TranslateIT · selection', 'TranslateIT · zaznaczenie'],
+  usefulbar: ['UsefulBar · launcher', 'UsefulBar · pasek'],
+  sweepit: ['SweepIT · preview folder', 'SweepIT · analiza folderu'],
+  downloadPause: ['Downloadly · pause', 'Downloadly · pauza'],
+  downloadResume: ['Downloadly · resume', 'Downloadly · wznów'],
+  posterStyle: ['SeeTheMusic · style', 'SeeTheMusic · styl'],
   hub: ['SmileyyHub · module ID', 'SmileyyHub · ID modułu'],
   obsScene: ['OBS · scene', 'OBS · scena'],
   obsRecord: ['OBS · record', 'OBS · nagrywanie'],
@@ -25,7 +34,7 @@ const kinds = {
   discordMute: ['Discord · mute', 'Discord · wycisz'],
   discordDeaf: ['Discord · deafen', 'Discord · ogłusz'],
   volume: ['Volume %', 'Głośność %'],
-  brightness: ['Brightness % · Windows', 'Jasność % · Windows'],
+  brightness: ['Brightness %', 'Jasność %'],
   microphone: ['Toggle mic', 'Przełącz mikrofon'],
   lock: ['Lock computer', 'Zablokuj komputer'],
   sleep: ['Sleep computer', 'Uśpij komputer'],
@@ -94,8 +103,15 @@ function macroForm(key) {
         };
         input.value = step[1];
         input.maxLength = 2048;
+        input.placeholder =
+          { clipzyPin: '1', posterStyle: 'next, auto, neon, papier, noc', sweepit: '~/Downloads' }[
+            step[0]
+          ] || '';
         input.oninput = () => (step[1] = input.value);
         input.hidden = ![
+          'clipzyPin',
+          'sweepit',
+          'posterStyle',
           'hub',
           'obsScene',
           'obsSource',
