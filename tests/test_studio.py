@@ -150,3 +150,36 @@ class Studio(unittest.TestCase):
             (folder/'module.json').write_text('{"entry":"FastQR.exe"}')
             (folder/'FastQR.exe').touch()
             self.assertEqual(hub_entry('fastqr'),str((folder/'FastQR.exe').resolve()))
+
+    def test_share_only_layouts(self):
+        from copy import deepcopy
+        folder=self.path.parent/'sync'
+        a=Deck(self.path,shared=folder)
+        b=Deck(self.path.parent/'other/profiles.json',shared=folder)
+        cfg=deepcopy(a.config)
+        cfg.update(lang='pl',selected=1)
+        cfg['profiles'][0]['name']='Work'
+        a.save(cfg)
+        changed=deepcopy(b.config)
+        changed['profiles'][0]['name']='Conflict'
+        with self.assertRaises(ValueError):
+            b.save(changed)
+        b.shared.pull(b)
+        self.assertEqual(b.config['profiles'][0]['name'],'Work')
+        self.assertEqual((b.config['selected'],b.config['lang']),(0,'en'))
+        b.shared.path.write_text('broken')
+        b.shared.pull(b)
+        self.assertTrue(b.shared.error)
+        self.assertEqual(b.config['profiles'][0]['name'],'Work')
+
+    def test_extension(self):
+        import json
+        folder=self.path.parent/'extensions'
+        folder.mkdir()
+        (folder/'sample.json').write_text(json.dumps(dict(version=1,actions={'music':dict(
+            name='Music',tap=[['play','']],off=[],hold=[])})))
+        deck=Deck(self.path,run=self.actions.append)
+        deck.automation.start('music',False,False)
+        deck.automation.thread.join(1)
+        self.assertEqual(self.actions,['play'])
+        self.assertEqual(deck.automation.data,{})

@@ -116,7 +116,13 @@ class Automation:
         self.failed = False
         self.toggles = set()
 
-    def save(self, data):
+    def install(self, packs):
+        if self.data.keys() & packs.keys():
+            raise ValueError('Duplicate action ID')
+        self.packs=packs
+        self.check({**self.data,**packs})
+
+    def check(self, data):
         if not isinstance(data,dict) or len(data)>48:
             raise ValueError
         for key, entry in data.items():
@@ -126,6 +132,11 @@ class Automation:
                 raise ValueError
             for mode in ('tap','hold','off'):
                 validate(entry[mode])
+
+    def save(self, data):
+        if data.keys() & self.packs.keys():
+            raise ValueError
+        self.check({**data,**self.packs})
         self.path.parent.mkdir(parents=True,exist_ok=True)
         tmp = self.path.with_suffix('.tmp')
         tmp.write_text(json.dumps(data),'utf8')
@@ -136,15 +147,15 @@ class Automation:
     def catalog(self):
         return {key:dict(name=m['name'],active=key in self.toggles,
                          confirm=any(k in ('lock','sleep') for mode in ('tap','hold','off') for k,v in m[mode]))
-                for key,m in self.data.items()}
+                for key,m in {**self.data,**self.packs}.items()}
 
     def busy(self):
         return bool(self.thread and self.thread.is_alive())
 
     def start(self, key, hold, confirmed):
-        if self.busy() or key not in self.data or (self.catalog()[key]['confirm'] and not confirmed):
+        if self.busy() or key not in self.catalog() or (self.catalog()[key]['confirm'] and not confirmed):
             raise ValueError
-        entry=self.data[key]
+        entry=self.data.get(key) or self.packs[key]
         steps=entry['hold'] if hold else entry['off'] if key in self.toggles else entry['tap']
         if not steps:
             raise ValueError

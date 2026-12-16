@@ -1,6 +1,6 @@
 import json
 import re
-from . import shell
+from . import shell, sharing
 from .automation import Automation, desktop
 from .widgets import Countdown, Metrics
 import secrets
@@ -76,7 +76,7 @@ def valid(config):
 
 
 class Deck:
-    def __init__(self, path, language=None, clock=time.monotonic, run=execute):
+    def __init__(self, path, language=None, clock=time.monotonic, run=execute, shared=None):
         self.path = Path(path)
         self.clock, self.run = clock, run
         self.lock = RLock()
@@ -96,6 +96,11 @@ class Deck:
         self.countdown = Countdown()
         self.metrics = Metrics()
         self.automation = Automation(self.path.with_name('actions.json'), self.dispatch)
+        self.automation.install(sharing.extensions(self.path.parent/'extensions'))
+        self.shared = sharing.SharedLayouts(shared) if shared else None
+        self.next_sync = 0
+        if self.shared:
+            self.shared.pull(self)
         self.closed = False
         self.pinned = True
         self.pointer_ids = set()
@@ -125,9 +130,13 @@ class Deck:
         self.expires = self.clock()+120
         self.pending = self.code = ''
 
-    def save(self, data):
+    def save(self, data, publish=True):
         if not valid(data):
             raise ValueError
+        if len(json.dumps(data,ensure_ascii=False).encode())>2097000:
+            raise ValueError
+        if publish and self.shared and data['profiles']!=self.config['profiles']:
+            self.shared.publish(data['profiles'])
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix('.tmp')
         tmp.write_text(json.dumps(data, ensure_ascii=False), 'utf8')
@@ -155,6 +164,9 @@ class Deck:
                 raise PermissionError
             if not admin and not phone:
                 raise PermissionError
+            if self.shared and now>=self.next_sync:
+                self.next_sync=now+2
+                self.shared.pull(self)
             if phone:
                 phone['seen'] = now
             if op=='state':
@@ -245,7 +257,7 @@ class Deck:
                 devices = self.devices.list(now)
                 for device in devices:
                     device['pointer']=device['id'] in self.pointer_ids
-                state.update(pinned=self.pinned,login=shell.login_path().exists(),macros=self.automation.data,invite=self.invite,code=self.code,devices=devices,secure=self.secure,
+                state.update(syncError=bool(self.shared and self.shared.error),pinned=self.pinned,login=shell.login_path().exists(),macros=self.automation.data,invite=self.invite,code=self.code,devices=devices,secure=self.secure,
                              paired=bool(devices), online=any(d['online'] for d in devices),
                              ttl=max(0,int(self.expires-now)))
             return state

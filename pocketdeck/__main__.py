@@ -3,6 +3,7 @@ import ipaddress
 import json
 import mimetypes
 import socket
+import os
 import ssl
 import sys
 import threading
@@ -113,6 +114,7 @@ def main():
     parser.add_argument('--self-test',action='store_true')
     parser.add_argument('--cert')
     parser.add_argument('--key')
+    parser.add_argument('--sync-folder',default=os.getenv('POCKETDECK_SYNC_FOLDER'))
     parser.add_argument('--port',type=int,default=8791)
     args = parser.parse_args()
     if bool(args.cert) != bool(args.key):
@@ -122,7 +124,7 @@ def main():
             assert (WEB/name).stat().st_size>0
         assert Deck(WEB/'missing.json').config['lang']=='en'
         return
-    deck = Deck(Path.home()/'.pocketdeck'/'profiles.json', args.language)
+    deck = Deck(Path.home()/'.pocketdeck'/'profiles.json', args.language,shared=args.sync_folder)
     threading.Thread(target=integrations.watch_music,args=(deck,),daemon=True).start()
     context = None
     cert = deck.path.with_name('cert.pem')

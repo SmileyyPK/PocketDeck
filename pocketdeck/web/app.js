@@ -11,6 +11,7 @@ const icons=['←','→','◷','↺','−','▶','+','★','◆','●'];
 const colors=['#ff2a3d','#ab85ff','#44cdb0','#ffb04a','#65adff'];
 let editing=false;
 const strings={
+ syncError:['Cannot sync. Check the shared layout file.','Synchronizacja nieudana. Sprawdź wspólny plik układów.'],
  view:['View only','Podgląd'],control:['Control','Sterowanie'],editRole:['Edit layout','Edycja układu'],
  trust:['Remember on this browser','Zapamiętaj w tej przeglądarce'],invite:['Add device','Dodaj urządzenie'],
  secure:['Scan using the same Wi-Fi. HTTPS enabled.','Zeskanuj w tej samej sieci Wi-Fi. HTTPS aktywny.'],
@@ -221,6 +222,7 @@ function render(){
   if(state.failed)toast(t('failed'));
   if(settings&&admin){settings=false;options()}
  }
+ if(state.syncError)toast(t("syncError"));
  refreshWidgets();
  if($('#ttl'))$('#ttl').textContent=state.ttl+' s';
  $('#clock').textContent=[Math.floor(state.seconds/60),state.seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
