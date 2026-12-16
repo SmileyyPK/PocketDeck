@@ -1,7 +1,6 @@
 """WebSocket invalidations and opt-in presentation pointer."""
 
 import json
-import socket
 import time
 
 
@@ -59,7 +58,7 @@ def stream(handler):
                 if not raw:
                     return
                 ws.receive_data(raw)
-            except socket.timeout:
+            except TimeoutError:
                 pass
             for event in ws.events():
                 if isinstance(event, CloseConnection):
@@ -74,7 +73,10 @@ def stream(handler):
                         key = event.data
                     else:
                         data = json.loads(event.data)
-                        deck.request(key, dict(op="pointerInput", data=data), server.local)
+                        if not isinstance(data, dict):
+                            return
+                        op = "gamepadInput" if data.get("kind") == "gamepad" else "pointerInput"
+                        deck.request(key, dict(op=op, data=data), server.local, stream=sock)
             now = time.monotonic()
             if not key:
                 if now - last > 5:
@@ -92,6 +94,8 @@ def stream(handler):
                     deck.automation.busy(),
                     tuple(deck.devices.entries),
                     tuple(sorted(deck.pointer_ids)),
+                    deck.gamepad.owner,
+                    deck.gamepad.info,
                 )
             if signature != previous or now - last >= 1:
                 result = deck.request(key, dict(op="state"), server.local)
@@ -101,3 +105,5 @@ def stream(handler):
                 previous, last = signature, now
     except (OSError, ValueError, TypeError, KeyError, ProtocolError, ImportError):
         return
+    finally:
+        deck.gamepad.release(sock)

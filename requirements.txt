@@ -9,3 +9,4 @@ Pillow>=10
 obsws-python>=1.8,<2
 spotipy>=2.25,<3
 keyring>=25,<26
+vgamepad==0.2.0; sys_platform=="win32"

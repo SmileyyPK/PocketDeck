@@ -2,6 +2,7 @@ import json
 import re
 import secrets
 import subprocess
+import sys
 import time
 from pathlib import Path
 from threading import RLock
@@ -10,6 +11,7 @@ from . import sharing, shell, transport
 from .actions import execute
 from .automation import Automation, desktop
 from .devices import Devices, digest
+from .gamepad import Gamepad
 from .spotify import Player
 from .widgets import Countdown, Metrics
 
@@ -114,7 +116,11 @@ def valid_tile(t, count):
 
 
 def valid(config):
-    if not isinstance(config, dict) or config.keys() != {"lang", "profiles", "selected"}:
+    if not isinstance(config, dict) or config.keys() != {
+        "lang",
+        "profiles",
+        "selected",
+    }:
         return False
     profiles = config["profiles"]
     if not (
@@ -178,6 +184,7 @@ class Deck:
         self.closed = False
         self.pinned = True
         self.pointer_ids = set()
+        self.gamepad = Gamepad()
         self.spotify = Player(self.path.parent)
         self.track = {}
         self.audio = {}
@@ -224,7 +231,7 @@ class Deck:
         self.config = data
         self.revision += 1
 
-    def request(self, token, body, local=False):
+    def request(self, token, body, local=False, *, stream=None):
         with self.lock:
             now = self.clock()
             op = body["op"]
@@ -268,6 +275,28 @@ class Deck:
                 raise ValueError
             elif admin and op in ("invite", "reject"):
                 self.pair_reset(op == "invite" or not self.devices.entries)
+            elif admin and op == "gamepad" and self.secure:
+                owner = body["device"]
+                if not any(
+                    d["id"] == owner and d["role"] != "view" for d in self.devices.entries.values()
+                ):
+                    raise ValueError
+                mode = body["mode"]
+                if mode == "off":
+                    if self.gamepad.owner == owner:
+                        self.gamepad.close()
+                else:
+                    try:
+                        self.gamepad.assign(owner, body["layout"], mode)
+                    except Exception:
+                        error = {"keys": "padKeysError", "dsu": "padPortError"}.get(
+                            mode,
+                            "padDriverError" if sys.platform == "win32" else "padHidError",
+                        )
+                        return dict(error=error, seq=0)
+            elif phone and phone["role"] != "view" and self.secure and op == "gamepadInput":
+                self.gamepad.input(phone["id"], body["data"]["frame"], stream)
+                return {}
             elif admin and op == "pointer" and self.secure:
                 device = body["device"]
                 if not any(
@@ -304,10 +333,13 @@ class Deck:
             elif admin and op == "disconnect":
                 self.automation.cancel.set()
                 self.devices.remove(body.get("device"))
+                if not body.get("device") or self.gamepad.owner == body["device"]:
+                    self.gamepad.close()
                 self.pointer_ids.intersection_update(d["id"] for d in self.devices.entries.values())
                 self.pair_reset(not self.devices.entries)
             elif admin and op == "quit":
                 self.automation.cancel.set()
+                self.gamepad.close()
                 self.closed = True
                 self.pair_reset()
             elif (
@@ -392,6 +424,7 @@ class Deck:
                 rev=self.revision,
                 seq=phone["seq"] if phone else 0,
                 role=phone["role"] if phone else "admin",
+                gamepad=self.gamepad.info if phone and self.gamepad.owner == phone["id"] else None,
                 pointer=bool(phone and phone["id"] in self.pointer_ids),
                 remembered=bool(phone and phone["remember"]),
                 countdown=self.countdown.read(now),
@@ -404,6 +437,9 @@ class Deck:
             if admin:
                 devices = self.devices.list(now)
                 for device in devices:
+                    device["gamepad"] = (
+                        self.gamepad.info if device["id"] == self.gamepad.owner else None
+                    )
                     device["pointer"] = device["id"] in self.pointer_ids
                 state.update(
                     syncError=bool(self.shared and self.shared.error),
@@ -414,6 +450,7 @@ class Deck:
                     code=self.code,
                     devices=devices,
                     secure=self.secure,
+                    windows=sys.platform == "win32",
                     tlsError=self.tls_error,
                     spotifyStatus=self.spotify.status,
                     paired=bool(devices),

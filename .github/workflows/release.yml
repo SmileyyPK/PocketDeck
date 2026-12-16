@@ -11,6 +11,9 @@ on:
 permissions:
   contents: write
 
+env:
+  VGAMEPAD_SKIP_VIGEMBUS_INSTALL: "true"
+
 jobs:
   build:
     name: build (${{ matrix.platform }})

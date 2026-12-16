@@ -23,7 +23,7 @@ args = ['--collect-all','keyring','--noconfirm','--windowed','--name','PocketDec
 if mac:
     args += ['--hidden-import','pystray._darwin','--icon','packaging/icon.icns','--osx-bundle-identifier','pl.smileyy.pocketdeck','--target-arch',arch]
 else:
-    args += ['--hidden-import','pystray._win32','--icon','packaging/icon.png','--onefile']
+    args += ['--collect-all','vgamepad','--hidden-import','pystray._win32','--icon','packaging/icon.png','--onefile']
 from PyInstaller.__main__ import run
 run(args+['packaging/entry.py'])
 if mac:

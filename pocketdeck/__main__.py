@@ -150,6 +150,7 @@ def main():
             "app.js",
             "style.css",
             "live.js",
+            "gamepad.js",
             "studio.js",
             "automation.js",
             "manifest.webmanifest",
@@ -193,6 +194,7 @@ def main():
     try:
         shell.run(deck, url, args.background)
     finally:
+        deck.gamepad.close()
         for server in (remote, local):
             if server:
                 server.shutdown()
