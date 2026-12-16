@@ -21,9 +21,9 @@ args = ['--noconfirm','--windowed','--name','PocketDeck','--paths',str(root),
         '--distpath',str(out),'--workpath',str(root/'build'/suffix),
         '--add-data',str(root/'pocketdeck/web')+os.pathsep+'pocketdeck/web']
 if mac:
-    args += ['--icon','packaging/icon.icns','--osx-bundle-identifier','pl.smileyy.pocketdeck','--target-arch',arch]
+    args += ['--hidden-import','pystray._darwin','--icon','packaging/icon.icns','--osx-bundle-identifier','pl.smileyy.pocketdeck','--target-arch',arch]
 else:
-    args += ['--icon','packaging/icon.png','--onefile']
+    args += ['--hidden-import','pystray._win32','--icon','packaging/icon.png','--onefile']
 from PyInstaller.__main__ import run
 run(args+['packaging/entry.py'])
 if mac:

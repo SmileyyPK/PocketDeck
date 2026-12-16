@@ -1,5 +1,6 @@
 import json
 import re
+from . import shell
 from .automation import Automation, desktop
 from .widgets import Countdown, Metrics
 import secrets
@@ -60,8 +61,9 @@ def valid(config):
         return False
     for p in profiles:
         if not (isinstance(p,dict) and {'name','tiles'} <= p.keys()
-                and p.keys()-{'name','tiles'} <= {'portrait','landscape','background'}
+                and p.keys()-{'name','tiles'} <= {'portrait','landscape','background','apps'}
                 and isinstance(p['name'],str) and len(p['name'])<=32
+                and isinstance(p.get('apps',''),str) and len(p.get('apps',''))<=256
                 and color(p.get('background','#101012'))
                 and isinstance(p['tiles'],list) and len(p['tiles'])<=24
                 and all(valid_tile(t,len(profiles)) for t in p['tiles'])):
@@ -95,6 +97,8 @@ class Deck:
         self.metrics = Metrics()
         self.automation = Automation(self.path.with_name('actions.json'), self.dispatch)
         self.closed = False
+        self.pinned = True
+        self.pointer_ids = set()
         if language:
             self.save(dict(self.config, lang=language))
 
@@ -160,6 +164,19 @@ class Deck:
                 self.pair_reset(False)
             elif admin and op in ('invite','reject'):
                 self.pair_reset(op=='invite' or not self.devices.entries)
+            elif admin and op=='pointer' and self.secure:
+                device=body['device']
+                if not any(d['id']==device and d['role']!='view' for d in self.devices.entries.values()):
+                    raise ValueError
+                self.pointer_ids.symmetric_difference_update([device])
+            elif phone and op=='pointerInput' and self.secure and phone['id'] in self.pointer_ids:
+                from .live import pointer
+                pointer(body['data'])
+                return {}
+            elif admin and op=='pin':
+                self.pinned = body['enabled'] is True
+            elif admin and op=='login':
+                shell.login(body['enabled'] is True)
             elif admin and op=='macros' and body['rev']==self.revision:
                 if self.automation.busy():
                     raise ValueError
@@ -170,6 +187,7 @@ class Deck:
             elif admin and op=='disconnect':
                 self.automation.cancel.set()
                 self.devices.remove(body.get('device'))
+                self.pointer_ids.intersection_update(d['id'] for d in self.devices.entries.values())
                 self.pair_reset(not self.devices.entries)
             elif admin and op=='quit':
                 self.automation.cancel.set()
@@ -218,12 +236,15 @@ class Deck:
             state = dict(catalog=self.automation.catalog(), working=self.automation.busy(),
                          failed=self.automation.failed,config=self.config, rev=self.revision, seq=phone['seq'] if phone else 0,
                          role=phone['role'] if phone else 'admin',
+                         pointer=bool(phone and phone["id"] in self.pointer_ids),
                          remembered=bool(phone and phone['remember']),
                          countdown=self.countdown.read(now), metrics=self.metrics.read(),
                          seconds=int(seconds), running=self.started is not None)
             if admin:
                 devices = self.devices.list(now)
-                state.update(macros=self.automation.data,invite=self.invite,code=self.code,devices=devices,secure=self.secure,
+                for device in devices:
+                    device['pointer']=device['id'] in self.pointer_ids
+                state.update(pinned=self.pinned,login=shell.login_path().exists(),macros=self.automation.data,invite=self.invite,code=self.code,devices=devices,secure=self.secure,
                              paired=bool(devices), online=any(d['online'] for d in devices),
                              ttl=max(0,int(self.expires-now)))
             return state

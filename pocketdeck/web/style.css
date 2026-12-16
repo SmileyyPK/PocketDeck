@@ -56,3 +56,4 @@ input[type=color]{height:38px;width:50px;padding:4px;vertical-align:middle}
 dialog{max-height:90dvh;overflow:auto}
 .step{display:grid;grid-template-columns:1fr auto auto;gap:4px;margin-top:8px}.step input{grid-column:1/-1}
 .tile.on{outline:2px solid #ff4757}
+#pad{touch-action:none;user-select:none;display:grid;place-items:center;min-height:32dvh;padding:14px;color:#a1a1aa;background:radial-gradient(#39393f 1px,transparent 1px) 0 0/14px 14px #17171b;border-radius:16px}

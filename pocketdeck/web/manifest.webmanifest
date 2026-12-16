@@ -1,1 +1,20 @@
-{"name":"PocketDeck","short_name":"PocketDeck","display":"standalone","start_url":"/","background_color":"#070708","theme_color":"#070708","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml"}]}
+{
+  "name": "PocketDeck",
+  "short_name": "PocketDeck",
+  "display": "standalone",
+  "start_url": "/",
+  "background_color": "#070708",
+  "theme_color": "#070708",
+  "icons": [
+    {
+      "src": "/icon192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

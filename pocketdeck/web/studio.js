@@ -4,6 +4,8 @@ const widgets=['cpu','ram','disk','upload','download','temp','battery','clock'];
 actions.push('countdown','focus','breakTime','folder',...widgets,'macro');
 icons.push('▤','◫','◈','◉','↑','↓','♨','ϟ','◷','▶');
 Object.assign(strings,{
+ login:['Open at login','Uruchamiaj przy logowaniu'],pin:['Pin profile','Przypnij profil'],auto:['Follow active app','Śledź aktywną aplikację'],
+ apps:['App names, separated by commas','Nazwy aplikacji oddzielone przecinkami'],
  countdown:['Countdown','Minutnik'],focus:['Pomodoro · 25','Pomodoro · 25'],breakTime:['Break · 5','Przerwa · 5'],
  folder:['Open panel','Otwórz panel'],cpu:['CPU','CPU'],ram:['RAM','RAM'],disk:['Free disk','Wolne miejsce'],
  upload:['Upload','Wysyłanie'],download:['Download','Pobieranie'],temp:['Temperature','Temperatura'],
@@ -26,15 +28,16 @@ function layout(){
   modal.append(row)
  }
  modal.insertAdjacentHTML('beforeend',`<label>${t('background')} <input type="color" id="bg" value="${p.background||'#101012'}"></label>`);
+ if(admin)modal.insertAdjacentHTML('beforeend',`<label>${t('apps')}</label><input id="apps" maxlength="256" placeholder="Keynote, POWERPNT" value="${esc(p.apps||'')}">`);
  const grid=k=>[+$('#'+k+'X').value,+$('#'+k+'Y').value];
  modal.append(button(t('save'),()=>{
   if(!modal.querySelectorAll('input:invalid').length&&rev===state.rev){
-   modal.close();change((c,p)=>Object.assign(p,{portrait:grid('portrait'),landscape:grid('landscape'),background:$('#bg').value}))
+   modal.close();change((c,p)=>Object.assign(p,{portrait:grid('portrait'),landscape:grid('landscape'),background:$('#bg').value,apps:$('#apps')?.value??p.apps??''}))
   }else toast(t('changed'))
  },'primary'),button(t('cancel'),()=>modal.close()))
 }
 function tools(){
- if(admin&&!demo)$('#tools').append(button(t('macros'),macroList));
+ if(admin&&!demo)$('#tools').append(button(t('macros'),macroList),button(t(state.pinned?'auto':'pin'),()=>send('pin',{enabled:!state.pinned}),state.pinned?'':'on'));
  $('#tools').append(button(t('layout'),layout),button(t('templates'),()=>{
   showDialog('<h2>'+t('templates')+'</h2>');
   const sets={show:actions.slice(0,4),media:actions.slice(4,7),monitor:widgets,study:['focus','breakTime','countdown','reset','clock','play']};

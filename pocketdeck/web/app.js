@@ -74,7 +74,7 @@ async function send(op='state',extra={}){
   if(op==='quit'){stopped=true;modal.close();root.textContent=t('done');$('#options').hidden=true;status(t('lost'));return true}
   if(admin&&!demo){sessionStorage.setItem('deck',key);sessionStorage.setItem('role','admin')}
   if(!admin&&next.remembered)localStorage.setItem('trusted',key);
-  offline=false;state=next;render();return true
+  offline=false;state=next;render();if(!demo&&!next.wait)connectLive();return true
  }catch(e){
   if(e===403){stopped=true;modal.close();root.innerHTML='<section class="center">'+t('revoked')+'</section>';status(t('lost'));sessionStorage.removeItem('deck');if(localStorage.getItem('trusted')===key)localStorage.removeItem('trusted')}
   else if(e===400||e===500)toast(t('changed'));
@@ -95,6 +95,7 @@ function options(){
  showDialog('<h2>'+t('settings')+'</h2><div class="row" id="langs"></div><p>'+t('hint')+'</p>');
  for(const lang of ['en','pl'])$('#langs').append(button(lang.toUpperCase(),()=>{modal.close();change(c=>c.lang=lang)},state.config.lang===lang?'on':''));
  modal.append(button(t('cancel'),()=>modal.close()));
+ if(!demo)modal.append(button(t('login'),async()=>{if(await send('login',{enabled:!state.login}))options()},state.login?'on':''));
  if(!demo)modal.append(button(t('quit'),()=>send('quit'),'primary'))
 }
 function edit(i){
@@ -134,6 +135,9 @@ function pairing(){
  for(const d of state.devices||[]){
   const line=document.createElement('p');
   line.textContent=(d.online?'● ':'○ ')+d.id+' · '+t(d.role==='edit'?'editRole':d.role);
+  if(state.secure&&d.role!=='view')line.append(button(t('pointer'),()=>{
+   if(d.pointer||confirm(t('allowPointer')))send('pointer',{device:d.id})
+  },d.pointer?'on':''));
   box.append(line,button(t('disconnect'),()=>send('disconnect',{device:d.id})))
  }
  if(state.code){
@@ -162,6 +166,7 @@ function phoneOptions(){
   b.classList.toggle('on',localStorage[id]==='1');b.disabled=id==='wake'?!navigator.wakeLock:!navigator.vibrate;modal.append(b)
  }
  if(document.fullscreenEnabled)modal.append(button(t('fullscreen'),()=>{modal.close();document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}));
+ if(state.pointer)modal.append(button(t('pointer'),remotePad));
  if(state.role==='edit')modal.append(button(t(editing?'remote':'editRole'),()=>{editing=!editing;lastView='';modal.close();render()}));
  modal.append(button(t('cancel'),()=>modal.close()))
 }
@@ -172,7 +177,7 @@ function render(){
  if(state.wait){root.innerHTML='<section class="center"><h2>PocketDeck</h2><div class="clock">'+state.code+'</div><p>'+t('wait')+'</p></section>';return}
  const cfg=state.config;
  status(t(demo?'demo':!admin||state.online?'ready':state.paired?'paused':'idle'),!!state.online||!admin);
- const view=[state.rev,state.invite,state.code,state.paired,JSON.stringify(state.devices),JSON.stringify(state.catalog),state.working,state.failed].join('/');
+ const view=[state.rev,state.invite,state.code,state.paired,JSON.stringify(state.devices),JSON.stringify(state.catalog),state.working,state.failed,state.pinned,state.pointer].join('/');
  if(view!==lastView){
   lastView=view;
   if(admin){
@@ -228,7 +233,7 @@ if(!admin){
 }
 async function poll(){
  if(stopped)return;
- if(!document.hidden&&!busy)await send(joining?'join':'state');
+ if(!document.hidden&&!busy&&Date.now()-heartbeat>1800)await send(joining?'join':'state');
  if(!demo)setTimeout(poll,document.hidden?2500:950)
 }
 document.addEventListener('visibilitychange',()=>{if(!demo){offline=true;if(!document.hidden&&!busy)send(joining?'join':'state')}});

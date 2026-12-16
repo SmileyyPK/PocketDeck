@@ -88,3 +88,49 @@ class Studio(unittest.TestCase):
             self.deck.automation.thread.join(1)
         self.assertEqual(self.actions,['down','up'])
         self.assertFalse(self.deck.automation.busy())
+
+    def test_pinned_and_auto(self):
+        from pocketdeck.shell import match
+        self.deck.config['profiles'][1]['apps']='Music, Spotify'
+        match(self.deck,'music')
+        self.assertEqual(self.deck.config['selected'],0)
+        self.admin('pin',enabled=False)
+        match(self.deck,'SPOTIFY')
+        self.assertEqual(self.deck.config['selected'],1)
+
+    def test_pointer_is_session_only(self):
+        from unittest.mock import patch
+        self.deck.secure=True
+        key=self.join()
+        event=dict(op='pointerInput',data={'kind':'left'})
+        with self.assertRaises(PermissionError):
+            self.deck.request(key,event)
+        self.admin('pointer',device=self.admin('state')['devices'][0]['id'])
+        with patch('pocketdeck.live.pointer') as move:
+            self.deck.request(key,event)
+            move.assert_called_once_with(event['data'])
+        self.deck=Deck(self.path)
+        self.deck.secure=True
+        with self.assertRaises(PermissionError):
+            self.deck.request(key,event)
+
+    def test_socket(self):
+        try:
+            from wsproto import WSConnection, ConnectionType
+            from wsproto.events import Request, TextMessage
+        except ImportError:
+            self.skipTest('Install wsproto')
+        import socket
+        from pocketdeck.__main__ import serve
+        server=serve('127.0.0.1',self.deck,True)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        ws=WSConnection(ConnectionType.CLIENT)
+        with socket.create_connection(server.server_address,timeout=2) as sock:
+            sock.sendall(ws.send(Request(host=server.host,target='/live',
+                extra_headers=[(b'Origin',('http://'+server.host).encode())])))
+            ws.receive_data(sock.recv(4096))
+            list(ws.events())
+            sock.sendall(ws.send(TextMessage(data=self.deck.admin)))
+            ws.receive_data(sock.recv(4096))
+            self.assertEqual(next(ws.events()).data,'refresh')

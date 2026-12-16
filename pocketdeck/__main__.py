@@ -6,7 +6,7 @@ import socket
 import ssl
 import sys
 import threading
-import webbrowser
+from . import shell
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from .core import Deck
@@ -54,6 +54,15 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get('Host')!=self.server.host:
             return self.send(403,b'{}')
         name = self.path.split('?')[0]
+        if name=='/live':
+            if (self.headers.get('Origin')!=self.server.scheme+'://'+self.server.host
+                    or self.headers.get('Upgrade','').lower()!='websocket'):
+                return self.send(403,b'{}')
+            try:
+                from .live import stream
+                return stream(self)
+            except ImportError:
+                return self.send(503,b'{}')
         if name=='/':
             name='/index.html'
         path = (WEB/name[1:]).resolve()
@@ -98,6 +107,7 @@ def serve(address, deck, local, context=None, port=0):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--language',choices=('en','pl'))
+    parser.add_argument('--background',action='store_true')
     parser.add_argument('--settings',action='store_true')
     parser.add_argument('--ip')
     parser.add_argument('--self-test',action='store_true')
@@ -132,10 +142,8 @@ def main():
         except OSError:
             continue
     url = 'http://'+local.host+'/#admin='+deck.admin+('&settings=1' if args.settings else '')
-    webbrowser.open(url)
     try:
-        while not deck.closed:
-            threading.Event().wait(.5)
+        shell.run(deck,url,args.background)
     finally:
         for server in (remote,local):
             if server:
