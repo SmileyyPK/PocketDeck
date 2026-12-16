@@ -20,6 +20,12 @@ def check(tmp, pw):
         page = browser.new_page(viewport={"width": 1280, "height": 860})
         page.goto("http://" + desktop.host + "/#admin=" + deck.admin)
         expect(page.locator("canvas")).to_be_visible()
+        assert page.locator("#tools button").evaluate_all(
+            "buttons => buttons.every(b => b.scrollWidth <= b.clientWidth + 1)"
+        )
+        page.get_by_placeholder("Find a control").fill("Pomodoro")
+        expect(page.locator(".library button:visible")).to_have_count(1)
+        page.get_by_placeholder("Find a control").fill("")
         mobile = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
         mobile.goto(desktop.url + "/#join=" + deck.invite)
         code = mobile.locator(".clock").inner_text()

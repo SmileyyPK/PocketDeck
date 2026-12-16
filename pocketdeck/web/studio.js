@@ -1,9 +1,12 @@
 'use strict';
+let previewMode = 'portrait';
 const widgets = ['cpu', 'ram', 'disk', 'upload', 'download', 'temp', 'battery', 'clock'];
 
 actions.push('countdown', 'focus', 'breakTime', 'folder', ...widgets, 'macro', 'track', 'level', 'mic');
 icons.push('▤', '◫', '◈', '◉', '↑', '↓', '♨', 'ϟ', '◷', '▶', '♫', '◖', '◉');
 Object.assign(strings, {
+  filter: ['Find a control', 'Znajdź kontrolkę'],
+  phonePreview: ['Phone preview', 'Podgląd telefonu'],
   level: ['Volume', 'Głośność'],
   mic: ['Microphone', 'Mikrofon'],
   muted: ['Muted', 'Wyciszony'],
@@ -316,7 +319,33 @@ function refreshWidgets() {
 function arrange() {
   const p = profile(),
     grid = $('.grid'),
-    mode = matchMedia('(orientation:landscape)').matches ? 'landscape' : 'portrait';
+    mode = admin
+      ? previewMode
+      : matchMedia('(orientation:landscape)').matches
+        ? 'landscape'
+        : 'portrait';
+  if (admin) {
+    const bar = document.createElement('div');
+    bar.className = 'preview-bar';
+    const title = document.createElement('small');
+    title.textContent = t('phonePreview');
+    bar.append(title);
+    for (const orientation of ['portrait', 'landscape']) {
+      const b = button(
+        t(orientation),
+        () => {
+          previewMode = orientation;
+          lastView = '';
+          render();
+        },
+        orientation === mode ? 'on' : '',
+      );
+      b.setAttribute('aria-pressed', String(orientation === mode));
+      bar.append(b);
+    }
+    $('.deck').prepend(bar);
+    $('.deck').classList.add(mode);
+  }
   const [cols, rows] = p[mode] || [4, 3];
   grid.style.gridTemplateColumns = 'repeat(' + cols + ',minmax(0,1fr))';
   if (p[mode]) grid.style.setProperty('--height', 'clamp(62px,calc(62dvh / ' + rows + '),180px)');

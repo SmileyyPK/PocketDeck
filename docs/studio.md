@@ -48,4 +48,4 @@ Copy a reviewed JSON file such as [actions.json](../examples/actions.json) to `~
 | Discord | Mute and deafen send standard shortcuts to the foreground application. |
 | Obsidian | Create or open a named note via the registered URI scheme. |
 
-No integration requires a PocketDeck account. Services may require accounts, permissions, subscriptions or a running desktop app. Environment variables must reach the launched process. Login launch does not preserve custom command-line options. The audio and hardware widgets show a dash when a sensor is unavailable.
+No integration requires a PocketDeck account. Services may require accounts, permissions, subscriptions or a running desktop app. Environment variables must reach the launched process. Login launch reuses the current command-line options except the settings flag. Use absolute paths. The audio and hardware widgets show a dash when a sensor is unavailable.

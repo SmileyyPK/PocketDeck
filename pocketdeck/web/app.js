@@ -508,7 +508,7 @@ function render() {
     }
     root.innerHTML =
       (studio
-        ? `<div class="hero"><div><div class="kicker">${t('workspace')} / 01</div><h1>${t('edit')}</h1></div><div id="tools" class="row"></div></div>`
+        ? `<div class="hero"><div><div class="kicker">${t('workspace')} / ${String(cfg.selected + 1).padStart(2, '0')}</div><h1>${t('edit')}</h1></div><div id="tools" class="row"></div></div>`
         : '') +
       '<div class="tabs"></div><div class="' +
       (studio ? 'board' : '') +
@@ -570,6 +570,17 @@ function render() {
               });
           }),
         );
+      const filter = document.createElement('input');
+      filter.type = 'search';
+      filter.placeholder = t('filter');
+      filter.setAttribute('aria-label', t('filter'));
+      filter.oninput = () => {
+        for (const b of $('.library').children)
+          b.hidden = !b.textContent
+            .toLocaleLowerCase()
+            .includes(filter.value.toLocaleLowerCase().trim());
+      };
+      $('.library').before(filter);
       for (const a of actions) {
         const b = button('', () => change((c, p) => p.tiles.push(makeTile(a))));
         b.innerHTML = '<b>' + makeTile(a).icon + '</b>' + t(a) + '<span>+</span>';

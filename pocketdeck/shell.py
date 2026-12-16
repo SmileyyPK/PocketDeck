@@ -27,8 +27,11 @@ def login(enabled):
     args = [sys.executable]
     if not getattr(sys, "frozen", False):
         args.extend(["-m", "pocketdeck"])
+    args.extend(a for a in sys.argv[1:] if a not in ("--settings", "--background"))
     args.append("--background")
     cwd = str(Path(__file__).resolve().parents[1])
+    if getattr(sys, "frozen", False):
+        cwd = str(Path(sys.executable).parent)
     if sys.platform == "darwin":
         path.write_bytes(
             plistlib.dumps(
@@ -53,7 +56,7 @@ $s.Save()"""
                 os.environ,
                 PD_LINK=str(path),
                 PD_EXE=args[0],
-                PD_ARGS=" ".join(args[1:]),
+                PD_ARGS=subprocess.list2cmdline(args[1:]),
                 PD_DIR=cwd,
             ),
             creationflags=subprocess.CREATE_NO_WINDOW,

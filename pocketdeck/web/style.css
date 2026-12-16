@@ -350,9 +350,11 @@ code {
   scrollbar-width: thin;
 }
 #tools {
-  max-width: 680px;
+  max-width: 720px;
+  justify-content: flex-end;
 }
 #tools button {
+  flex: 0 0 auto;
   white-space: nowrap;
   font-size: 14px;
 }
@@ -422,4 +424,59 @@ dialog {
   font:
     16px Space,
     system-ui;
+}
+
+.preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.preview-bar small {
+  margin-right: auto;
+}
+.preview-bar button {
+  font-size: 13px;
+  padding: 8px 11px;
+}
+.deck.portrait .grid {
+  width: min(100%, 390px);
+  margin: auto;
+}
+.deck.landscape .tile {
+  min-height: 94px;
+}
+#pair p {
+  overflow-wrap: anywhere;
+}
+#pair p button {
+  display: block;
+  margin-top: 8px;
+}
+@media (min-width: 1050px) {
+  #tools {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+  }
+  .hero > div:first-child {
+    min-width: 225px;
+  }
+}
+@media (max-width: 1049px) {
+  .hero {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  #tools {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 380px) {
+  .phone header {
+    gap: 6px;
+    font-size: 16px;
+  }
+  .phone header img {
+    width: 30px;
+  }
 }
