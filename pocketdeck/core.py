@@ -10,6 +10,7 @@ from . import sharing, shell, transport
 from .actions import execute
 from .automation import Automation, desktop
 from .devices import Devices, digest
+from .spotify import Player
 from .widgets import Countdown, Metrics
 
 ACTIONS = ("prev", "next", "timer", "reset", "down", "play", "up")
@@ -164,13 +165,18 @@ class Deck:
         self.closed = False
         self.pinned = True
         self.pointer_ids = set()
+        self.spotify = Player(self.path.parent)
         self.track = {}
         self.audio = {}
         if language:
             self.save(dict(self.config, lang=language))
 
     def dispatch(self, kind, value):
-        if kind in ("play", "up", "down"):
+        if kind in ("spotifyPlay", "spotifyPause") or (
+            kind == "spotify" and (self.spotify.client or self.spotify.fallback)
+        ):
+            self.spotify.run(kind, value)
+        elif kind in ("play", "up", "down"):
             self.run(kind)
         elif kind in ("profile", "focus", "timer"):
             with self.lock:
@@ -263,6 +269,11 @@ class Deck:
                 return {}
             elif admin and op == "pin":
                 self.pinned = body["enabled"] is True
+            elif admin and op == "spotifyConnect":
+                self.spotify.connect(body["client"])
+            elif admin and op == "spotifyDisconnect":
+                self.spotify.disconnect()
+                self.track = {}
             elif admin and op == "transport":
                 try:
                     transport.configure(self.path.parent, body)
@@ -389,6 +400,7 @@ class Deck:
                     devices=devices,
                     secure=self.secure,
                     tlsError=self.tls_error,
+                    spotifyStatus=self.spotify.status,
                     paired=bool(devices),
                     online=any(d["online"] for d in devices),
                     ttl=max(0, int(self.expires - now)),

@@ -54,6 +54,8 @@ def api(host, route, token, method="GET", payload=None):
             method, route, json.dumps(payload) if payload is not None else None, headers
         )
         response = connection.getresponse()
+        if response.status == 401:
+            raise PermissionError
         if response.status not in (200, 201, 204):
             raise OSError("Service unavailable")
         raw = response.read(1048576)
@@ -88,14 +90,6 @@ def integration(kind, value):
             os.environ["POCKETDECK_HA_TOKEN"],
             "POST",
             {"entity_id": value},
-        )
-    if kind in ("spotifyPlay", "spotifyPause"):
-        action = "play" if kind == "spotifyPlay" else "pause"
-        return api(
-            "api.spotify.com",
-            "/v1/me/player/" + action,
-            os.environ["POCKETDECK_SPOTIFY_TOKEN"],
-            "PUT",
         )
     import obsws_python
 
@@ -132,16 +126,15 @@ def artwork(url):
 
 
 def watch_music(deck):
-    token = os.environ.get("POCKETDECK_SPOTIFY_TOKEN")
     previous = None
     cover = ""
-    while token and not deck.closed:
-        if any(
-            t["action"] == "track"
-            for t in deck.config["profiles"][deck.config["selected"]]["tiles"]
+    while not deck.closed:
+        cfg = deck.config
+        if (deck.spotify.client or deck.spotify.fallback) and any(
+            t["action"] == "track" for t in cfg["profiles"][cfg["selected"]]["tiles"]
         ):
             try:
-                now = api("api.spotify.com", "/v1/me/player/currently-playing", token)
+                now = deck.spotify.request("currently-playing")
                 track = now.get("item") or {}
                 images = track.get("album", {}).get("images", [])
                 url = images[-1]["url"] if images else ""

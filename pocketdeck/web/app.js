@@ -36,6 +36,19 @@ const strings = {
   editRole: ['Edit layout', 'Edycja układu'],
   trust: ['Remember on this browser', 'Zapamiętaj w tej przeglądarce'],
   invite: ['Add device', 'Dodaj urządzenie'],
+  spotifyConnect: ['Connect Spotify', 'Połącz Spotify'],
+  spotifyDisconnect: ['Disconnect Spotify', 'Odłącz Spotify'],
+  spotifyHint: [
+    'Register this redirect in your Spotify app, enter its Client ID and approve in the browser.',
+    'Dodaj ten adres powrotu w aplikacji Spotify, wpisz Client ID i zatwierdź dostęp w przeglądarce.',
+  ],
+  spotify_off: ['Disconnected', 'Rozłączono'],
+  spotify_connected: ['Connected', 'Połączono'],
+  spotify_connecting: ['Waiting for approval', 'Oczekiwanie na zgodę'],
+  spotify_failed: [
+    'Connection failed. Check the player and reconnect.',
+    'Błąd połączenia. Sprawdź odtwarzacz i połącz ponownie.',
+  ],
   tlsSetup: ['HTTPS settings', 'Ustawienia HTTPS'],
   tlsHint: [
     'Enter local paths to a matching certificate and key. The certificate must be trusted by the phone and match the host.',
@@ -298,9 +311,25 @@ function tlsSetup() {
     button(t('cancel'), () => modal.close()),
   );
 }
+function spotifySettings() {
+  showDialog(
+    `<h2>Spotify</h2><p id="spotifyState">${t('spotify_' + state.spotifyStatus)}</p><p>${t('spotifyHint')}</p><code>http://127.0.0.1:8792/callback</code><input id="client" placeholder="Client ID" maxlength="32">`,
+  );
+  modal.append(
+    button(
+      t('spotifyConnect'),
+      () => send('spotifyConnect', { client: $('#client').value.trim() }),
+      'primary',
+    ),
+    button(t('spotifyDisconnect'), () => send('spotifyDisconnect')),
+    button(t('cancel'), () => modal.close()),
+  );
+}
 function options() {
+  if (!demo && state.spotifyStatus === undefined) return;
   showDialog('<h2>' + t('settings') + '</h2><div class="row" id="langs"></div><p>' + t('hint') + '</p>');
   if (!demo) modal.append(button(t('tlsSetup'), tlsSetup, state.secure ? 'on' : ''));
+  if (!demo) modal.append(button('Spotify', spotifySettings));
   for (const lang of ['en', 'pl'])
     $('#langs').append(
       button(
@@ -506,6 +535,7 @@ function phoneOptions() {
   modal.append(button(t('cancel'), () => modal.close()));
 }
 function render() {
+  if (admin && $('#spotifyState')) $('#spotifyState').textContent = t('spotify_' + state.spotifyStatus);
   const studio = admin || editing;
   if (!admin) {
     $('#options').hidden = !!state.wait;

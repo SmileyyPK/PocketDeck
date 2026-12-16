@@ -7,3 +7,5 @@ wsproto>=1.2,<2
 pystray>=0.19
 Pillow>=10
 obsws-python>=1.8,<2
+spotipy>=2.25,<3
+keyring>=25,<26

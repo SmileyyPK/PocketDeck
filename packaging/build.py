@@ -17,7 +17,7 @@ out = root/'dist'/suffix
 upload = root/'dist/upload'
 upload.mkdir(exist_ok=True,parents=True)
 os.environ.setdefault('PYINSTALLER_CONFIG_DIR',str(root/'build/cache'/suffix))
-args = ['--noconfirm','--windowed','--name','PocketDeck','--paths',str(root),
+args = ['--collect-all','keyring','--noconfirm','--windowed','--name','PocketDeck','--paths',str(root),
         '--distpath',str(out),'--workpath',str(root/'build'/suffix),
         '--add-data',str(root/'pocketdeck/web')+os.pathsep+'pocketdeck/web']
 if mac:
