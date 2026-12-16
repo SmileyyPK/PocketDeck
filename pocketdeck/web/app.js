@@ -172,7 +172,7 @@ function render(){
  if(state.wait){root.innerHTML='<section class="center"><h2>PocketDeck</h2><div class="clock">'+state.code+'</div><p>'+t('wait')+'</p></section>';return}
  const cfg=state.config;
  status(t(demo?'demo':!admin||state.online?'ready':state.paired?'paused':'idle'),!!state.online||!admin);
- const view=[state.rev,state.invite,state.code,state.paired,JSON.stringify(state.devices)].join('/');
+ const view=[state.rev,state.invite,state.code,state.paired,JSON.stringify(state.devices),JSON.stringify(state.catalog),state.working,state.failed].join('/');
  if(view!==lastView){
   lastView=view;
   if(admin){
@@ -212,6 +212,8 @@ function render(){
    $('.grid').append(b)
   });
   arrange();
+  if(state.working&&state.role!=='view')$('.deck').prepend(button(t('stopMacro'),()=>send('cancel'),'primary'));
+  if(state.failed)toast(t('failed'));
   if(settings&&admin){settings=false;options()}
  }
  refreshWidgets();

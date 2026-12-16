@@ -54,3 +54,5 @@ code{font:12px Mono,monospace;overflow-wrap:anywhere;color:#b1b1bb}
 .grid{touch-action:pan-y}.tile{min-width:0}
 input[type=color]{height:38px;width:50px;padding:4px;vertical-align:middle}
 dialog{max-height:90dvh;overflow:auto}
+.step{display:grid;grid-template-columns:1fr auto auto;gap:4px;margin-top:8px}.step input{grid-column:1/-1}
+.tile.on{outline:2px solid #ff4757}

@@ -1,7 +1,8 @@
 'use strict';
 const widgets=['cpu','ram','disk','upload','download','temp','battery','clock'];
-actions.push('countdown','focus','breakTime','folder',...widgets);
-icons.push('▤','◫','◈','◉','↑','↓','♨','ϟ','◷');
+
+actions.push('countdown','focus','breakTime','folder',...widgets,'macro');
+icons.push('▤','◫','◈','◉','↑','↓','♨','ϟ','◷','▶');
 Object.assign(strings,{
  countdown:['Countdown','Minutnik'],focus:['Pomodoro · 25','Pomodoro · 25'],breakTime:['Break · 5','Przerwa · 5'],
  folder:['Open panel','Otwórz panel'],cpu:['CPU','CPU'],ram:['RAM','RAM'],disk:['Free disk','Wolne miejsce'],
@@ -33,6 +34,7 @@ function layout(){
  },'primary'),button(t('cancel'),()=>modal.close()))
 }
 function tools(){
+ if(admin&&!demo)$('#tools').append(button(t('macros'),macroList));
  $('#tools').append(button(t('layout'),layout),button(t('templates'),()=>{
   showDialog('<h2>'+t('templates')+'</h2>');
   const sets={show:actions.slice(0,4),media:actions.slice(4,7),monitor:widgets,study:['focus','breakTime','countdown','reset','clock','play']};
@@ -78,7 +80,12 @@ function details(item){
   modal.insertAdjacentHTML('beforeend','<select id="target"></select>');
   state.config.profiles.forEach((p,i)=>$('#target').add(new Option(nameOf(p,i),i,false,i===(item.target||0))))
  }
+ if(item.action==='macro'){
+  modal.insertAdjacentHTML('beforeend','<select id="macroId"></select>');
+  for(const [id,m] of Object.entries(state.catalog||{}))$('#macroId').add(new Option(m.name,id,false,id===item.macro))
+ }
  return tile=>{
+  if($('#macroId'))tile.macro=$('#macroId').value;
   tile.icon=$('#symbol').value;tile.color=$('#custom').value;
   if($('#shade').checked)tile.endColor=$('#end').value;else delete tile.endColor;
   if($('#clear')?.checked||!image)delete tile.image;else tile.image=image;
@@ -107,6 +114,7 @@ function arrange(){
  if(p.background)$('.deck').style.background=p.background;
  for(const [i,tile] of p.tiles.entries()){
   const b=grid.children[i];b.style.gridColumn='span '+Math.min(cols,tile.width);
+  if(tile.action==='macro')bindMacro(b,tile,i);
   if(tile.endColor)b.style.background='linear-gradient(135deg,'+tile.color+'66,'+tile.endColor+')';
   if(tile.image){const img=new Image(40,40);img.src=tile.image;b.firstChild.replaceChildren(img)}
   if(widgets.includes(tile.action)){const el=document.createElement('span');el.dataset.metric=tile.action;b.prepend(el)}

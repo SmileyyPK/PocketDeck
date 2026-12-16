@@ -1,5 +1,6 @@
 import json
 import re
+from .automation import Automation, desktop
 from .widgets import Countdown, Metrics
 import secrets
 import subprocess
@@ -11,8 +12,8 @@ from .actions import execute
 
 ACTIONS = ('prev', 'next', 'timer', 'reset', 'down', 'play', 'up')
 WIDGETS = ('cpu','ram','disk','upload','download','temp','battery','clock')
-ACTIONS += ('countdown','focus','breakTime','folder') + WIDGETS
-ICONS = ['←','→','◷','↺','−','▶','+','★','◆','●','▤','◫','◈','◉','↑','↓','♨','ϟ','◷']
+ACTIONS += ('countdown','focus','breakTime','folder') + WIDGETS + ('macro',)
+ICONS = ['←','→','◷','↺','−','▶','+','★','◆','●','▤','◫','◈','◉','↑','↓','♨','ϟ','◷','▶']
 COLORS = ['#ff2a3d','#ab85ff','#44cdb0','#ffb04a','#65adff']
 
 
@@ -24,7 +25,7 @@ def tile(key):
 def initial():
     return dict(lang='en', profiles=[
         dict(name='', tiles=[tile(k) for k in ACTIONS[:4]]),
-        dict(name='', tiles=[tile(k) for k in ACTIONS[4:]])], selected=0)
+        dict(name='', tiles=[tile(k) for k in ACTIONS[4:7]])], selected=0)
 
 
 def bounded(n, low, high):
@@ -38,8 +39,9 @@ def color(value):
 def valid_tile(t, count):
     required = {'action','label','color','icon','width'}
     return (isinstance(t,dict) and required <= t.keys()
-            and t.keys()-required <= {'endColor','target','minutes','image'}
+            and t.keys()-required <= {'endColor','target','minutes','image','macro'}
             and t['action'] in ACTIONS and isinstance(t['icon'],str) and len(t['icon'])<=12
+            and isinstance(t.get('macro',''),str) and len(t.get('macro',''))<=36
             and color(t['color']) and color(t.get('endColor','#000000'))
             and isinstance(t['label'],str) and len(t['label'])<=30
             and bounded(t['width'],1,8) and bounded(t.get('target',0),0,count-1)
@@ -91,9 +93,27 @@ class Deck:
         self.elapsed = 0
         self.countdown = Countdown()
         self.metrics = Metrics()
+        self.automation = Automation(self.path.with_name('actions.json'), self.dispatch)
         self.closed = False
         if language:
             self.save(dict(self.config, lang=language))
+
+    def dispatch(self, kind, value):
+        if kind in ('play','up','down'):
+            self.run(kind)
+        elif kind in ('profile','focus','timer'):
+            with self.lock:
+                if self.automation.cancel.is_set():
+                    return
+                if kind=='profile':
+                    self.save(dict(self.config,selected=int(value)-1))
+                elif kind=='focus':
+                    self.countdown.clear()
+                    self.countdown.toggle(self.clock(),'focus',25)
+                else:
+                    self.started, self.elapsed = self.clock(), 0
+        else:
+            desktop(kind,value)
 
     def pair_reset(self, offer=True):
         self.invite = secrets.token_urlsafe(24) if offer else ''
@@ -140,10 +160,19 @@ class Deck:
                 self.pair_reset(False)
             elif admin and op in ('invite','reject'):
                 self.pair_reset(op=='invite' or not self.devices.entries)
+            elif admin and op=='macros' and body['rev']==self.revision:
+                if self.automation.busy():
+                    raise ValueError
+                self.automation.save(body['data'])
+                self.revision += 1
+            elif (admin or phone and phone['role']!='view') and op=='cancel':
+                self.automation.cancel.set()
             elif admin and op=='disconnect':
+                self.automation.cancel.set()
                 self.devices.remove(body.get('device'))
                 self.pair_reset(not self.devices.entries)
             elif admin and op=='quit':
+                self.automation.cancel.set()
                 self.closed = True
                 self.pair_reset()
             elif (admin or phone and phone['role']=='edit') and op=='save' and body['rev']==self.revision:
@@ -159,7 +188,11 @@ class Deck:
                 else:
                     item = self.config['profiles'][self.config['selected']]['tiles'][i]
                     key = item['action']
-                    if key=='folder':
+                    if key=='macro':
+                        if not self.secure:
+                            return dict(error='tlsRequired',seq=phone['seq'])
+                        self.automation.start(item.get('macro',''),body.get('hold') is True,body.get('confirmed') is True)
+                    elif key=='folder':
                         self.save(dict(self.config,selected=item.get('target',0)))
                     elif key in WIDGETS:
                         pass
@@ -182,14 +215,15 @@ class Deck:
             else:
                 raise PermissionError
             seconds = self.elapsed + (now-self.started if self.started is not None else 0)
-            state = dict(config=self.config, rev=self.revision, seq=phone['seq'] if phone else 0,
+            state = dict(catalog=self.automation.catalog(), working=self.automation.busy(),
+                         failed=self.automation.failed,config=self.config, rev=self.revision, seq=phone['seq'] if phone else 0,
                          role=phone['role'] if phone else 'admin',
                          remembered=bool(phone and phone['remember']),
                          countdown=self.countdown.read(now), metrics=self.metrics.read(),
                          seconds=int(seconds), running=self.started is not None)
             if admin:
                 devices = self.devices.list(now)
-                state.update(invite=self.invite,code=self.code,devices=devices,secure=self.secure,
+                state.update(macros=self.automation.data,invite=self.invite,code=self.code,devices=devices,secure=self.secure,
                              paired=bool(devices), online=any(d['online'] for d in devices),
                              ttl=max(0,int(self.expires-now)))
             return state

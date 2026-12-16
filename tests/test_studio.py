@@ -67,3 +67,24 @@ class Studio(unittest.TestCase):
         self.assertEqual(self.admin('state')['countdown']['left'],0)
         profile['tiles'][0]['image'] = 'bad'
         self.assertFalse(valid(cfg))
+
+    def test_default_media_and_macros(self):
+        from pocketdeck.core import tile
+        self.assertEqual(len(self.deck.config['profiles'][1]['tiles']),3)
+        self.deck.secure=True
+        phone=self.join()
+        recipe=dict(name='Example',tap=[['down','']],off=[['up','']],hold=[['wait','60'],['play','']])
+        self.admin('macros',data={'test':recipe},rev=0)
+        cfg=self.deck.config
+        cfg['profiles'][0]['tiles']=[dict(tile('macro'),macro='test')]
+        self.admin('save',config=cfg,rev=1)
+        with self.assertRaises(PermissionError):
+            self.deck.request(phone,dict(op='macros',data={},rev=2))
+        for seq in range(1,4):
+            result=self.deck.request(phone,dict(op='tap',index=0,seq=seq,rev=2,hold=seq==3))
+            self.assertNotIn('macros',result)
+            if seq==3:
+                self.admin('cancel')
+            self.deck.automation.thread.join(1)
+        self.assertEqual(self.actions,['down','up'])
+        self.assertFalse(self.deck.automation.busy())
