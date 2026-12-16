@@ -1,0 +1,73 @@
+diff --git a/downloadly/downloader.py b/downloadly/downloader.py
+index a8fd412..a7aa297 100644
+--- a/downloadly/downloader.py
++++ b/downloadly/downloader.py
+@@ -46,6 +46,8 @@ class Job:
+     subtitle_files: list = field(default_factory=list)
+     notes: list = field(default_factory=list)  # np. „napisy niedostępne”
+     error: str = ""
++    paused: threading.Event = field(default_factory=threading.Event, repr=False)
++    fraction: float = 0.0
+     cancel: threading.Event = field(default_factory=threading.Event, repr=False)
+ 
+ 
+@@ -223,6 +225,20 @@ class Downloader:
+         self._queue.put(job)
+         return job
+ 
++    def control(self, op):
++        job = self.current
++        if job and job.state == DOWNLOADING:
++            if op == "pause":
++                job.paused.set()
++            elif op == "resume":
++                job.paused.clear()
++
++    def status(self):
++        job = self.current
++        if not job:
++            return dict(state="idle", progress=0)
++        return dict(state="paused" if job.paused.is_set() else job.state, progress=job.fraction)
++
+     def stop(self) -> None:
+         if self.current:
+             self.current.cancel.set()
+@@ -263,6 +279,9 @@ class Downloader:
+                 raise Cancelled()
+ 
+         def progress(d: dict) -> None:
++            while job.paused.is_set():
++                job.cancel.wait(0.15)
++                check_cancel()
+             check_cancel()
+             info = d.get("info_dict") or {}
+             for key in ("tmpfilename", "filename"):
+@@ -291,6 +310,7 @@ class Downloader:
+             if abs(fraction - last["fraction"]) < 0.004 and part < 1:
+                 return
+             last["fraction"] = fraction
++            job.fraction = fraction
+             self.notify(job.id, {"state": DOWNLOADING, "progress": fraction, "speed": d.get("speed"),
+                                  "eta": d.get("eta"), "item": item if job.playlist else None,
+                                  "count": count if job.playlist else None,
+diff --git a/downloadly/gui/app.py b/downloadly/gui/app.py
+index 2cd239a..a4902a0 100644
+--- a/downloadly/gui/app.py
++++ b/downloadly/gui/app.py
+@@ -363,6 +363,8 @@ class App(ctk.CTk):
+         set_language(self.settings.language)  # przed budową okna: wszystkie napisy w wybranym języku
+         selfupdate.language = get_language
+         self.events: queue.Queue = queue.Queue()
++        from ..control import Mailbox
++        self.mailbox = Mailbox("downloadly")
+         self.downloader = Downloader(lambda job_id, change: self.events.put(("job", job_id, change)))
+         self.rows: dict[int, JobRow] = {}
+         self.link: Optional[Link] = None
+@@ -975,6 +977,7 @@ class App(ctk.CTk):
+             self.empty.pack(fill="x")
+ 
+     def _poll(self) -> None:
++        self.mailbox.poll(self.downloader.control, self.downloader.status)
+         try:
+             while True:
+                 kind, key, payload = self.events.get_nowait()

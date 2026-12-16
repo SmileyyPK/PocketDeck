@@ -1,0 +1,32 @@
+diff --git a/seethemusic/app.py b/seethemusic/app.py
+index dbc42c7..5ac4828 100644
+--- a/seethemusic/app.py
++++ b/seethemusic/app.py
+@@ -118,6 +118,11 @@ class MainWindow(QWidget):
+         self.root.setSpacing(0)
+         self.content: Optional[QWidget] = None
+         self._build()
++        from .control import Mailbox
++        self.mailbox = Mailbox("seethemusic")
++        self.control_timer = QTimer(self)
++        self.control_timer.timeout.connect(self._poll_controls)
++        self.control_timer.start(300)
+         for key, action in (("Ctrl+O", self.pick_file), ("Ctrl+S", lambda: self.save("png"))):
+             QShortcut(QKeySequence(key), self, activated=action)
+         self._update_controls()
+@@ -394,6 +399,15 @@ class MainWindow(QWidget):
+ 
+     # ---------- plakat ----------
+ 
++    def _poll_controls(self):
++        def change(op):
++            if op == "next":
++                op = STYLES[(STYLES.index(self.style) + 1) % len(STYLES)]
++            if op in STYLES:
++                self.style_segments.select(op)
++                self._set_style(op)
++        self.mailbox.poll(change, lambda: dict(style=self.style))
++
+     def _set_style(self, style: str) -> None:
+         self.style = style
+         self.render_preview()
