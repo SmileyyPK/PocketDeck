@@ -54,6 +54,10 @@ def validate(steps):
             limit = dict(wait=600, volume=100, brightness=100, profile=16)[kind]
             if not (int(kind == "profile") <= int(value) <= limit):
                 raise ValueError
+        if kind == "clipzyPin" and not 1 <= int(value) <= 100:
+            raise ValueError
+        if kind == "posterStyle" and value not in ("next", "auto", "neon", "papier", "noc"):
+            raise ValueError
         if kind == "url" and (
             urlsplit(value).scheme not in ("http", "https") or not urlsplit(value).hostname
         ):

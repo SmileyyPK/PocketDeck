@@ -98,7 +98,8 @@ function macroForm(key) {
         for (const k of Object.keys(kinds)) select.add(new Option(t(k), k, false, k === step[0]));
         select.onchange = () => {
           step[0] = select.value;
-          step[1] = '';
+          step[1] =
+            { clipzyPin: '1', posterStyle: 'next', brightness: '50', wait: '1' }[select.value] || '';
           draw();
         };
         input.value = step[1];

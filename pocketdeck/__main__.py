@@ -128,6 +128,9 @@ def serve(address, deck, local, context=None, port=0, hostname=None):
 
 def main():
     parser = argparse.ArgumentParser()
+    from . import __version__
+
+    parser.add_argument("--version", action="version", version="PocketDeck " + __version__)
     parser.add_argument("--language", choices=("en", "pl"))
     parser.add_argument("--background", action="store_true")
     parser.add_argument("--settings", action="store_true")
@@ -158,6 +161,9 @@ def main():
         ]:
             assert (WEB / name).stat().st_size > 0
         assert Deck(WEB / "missing.json").config["lang"] == "en"
+        from .spotify import manager
+
+        assert manager("0" * 32).redirect_uri.startswith("http://127.0.0.1:")
         return
     deck = Deck(
         Path.home() / ".pocketdeck" / "profiles.json", args.language, shared=args.sync_folder

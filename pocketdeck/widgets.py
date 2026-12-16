@@ -38,6 +38,15 @@ class Metrics:
                         speed = max(0, getattr(net, attr) - getattr(old, attr)) / dt
                         data[name] = f"{speed / 1e6:.2f} MB/s"
                 self.last = now, net
+                battery = psutil.sensors_battery()
+                if battery:
+                    data["battery"] = (
+                        "⚡ " if battery.power_plugged else ""
+                    ) + f"{battery.percent:.0f}%"
+                for sensors in getattr(psutil, "sensors_temperatures", dict)().values():
+                    if sensors:
+                        data["temp"] = f"{sensors[0].current:.0f} °C"
+                        break
                 if any(t["action"] == "appLoad" for t in tiles):
                     highest = 0
                     for proc in psutil.process_iter():
@@ -48,15 +57,6 @@ class Metrics:
                                 highest = cpu
                         except psutil.Error:
                             continue
-                battery = psutil.sensors_battery()
-                if battery:
-                    data["battery"] = (
-                        "⚡ " if battery.power_plugged else ""
-                    ) + f"{battery.percent:.0f}%"
-                for sensors in getattr(psutil, "sensors_temperatures", dict)().values():
-                    if sensors:
-                        data["temp"] = f"{sensors[0].current:.0f} °C"
-                        break
             except (OSError, psutil.Error, AttributeError, NotImplementedError):
                 pass
         self.values = data

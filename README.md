@@ -37,7 +37,7 @@ Arrange controls in your desktop browser, scan the QR code and approve your devi
 | 📊 | Widgets | CPU, RAM, network rates, battery, timers and optional Spotify metadata |
 | 🖱 | Remote | Individually approved touchpad, motion and keyboard controls over HTTPS |
 
-**Private 2.0 development build.** See the [studio guide](docs/studio.md) for HTTPS, remembered devices, desktop actions, integrations and multi-computer sync.
+**Private 2.0 release candidate 1.** Downloadly and SeeTheMusic controls use private companion builds. See the [studio guide](docs/studio.md) for HTTPS, remembered devices, desktop actions, integrations and multi-computer sync.
 
 ## Downloads
 

@@ -326,7 +326,6 @@ function spotifySettings() {
   );
 }
 function options() {
-  if (!demo && state.spotifyStatus === undefined) return;
   showDialog('<h2>' + t('settings') + '</h2><div class="row" id="langs"></div><p>' + t('hint') + '</p>');
   if (!demo) modal.append(button(t('tlsSetup'), tlsSetup, state.secure ? 'on' : ''));
   if (!demo) modal.append(button('Spotify', spotifySettings));

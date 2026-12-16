@@ -30,7 +30,7 @@ Install the panel from the browser's home screen menu where supported. The servi
 
 Use **Desktop actions → New macro**. Add steps, reorder with the arrow, then save. Assign the name to a Macro tile. Tap runs the main steps. An optional second sequence alternates with the first. Holding for 550 ms selects the hold sequence. Stop interrupts waits and prevents further steps. It cannot undo completed changes. Lock and sleep request confirmation. Macro execution requires HTTPS. The local actions.json stores values in plain text. Do not use it for secrets.
 
-Use a full path for a file or folder. Apps use a Mac application name or a Windows path. Keyboard shortcuts use key names joined by +. Paste replaces the clipboard. The Mac microphone toggle restores input at 50%. Brightness uses supported Windows displays. System permissions and foreground focus matter. Pomodoro starts a 25-minute interval. Break starts a separate five-minute interval. Reset clears the stopwatch and countdown.
+Use a full path for a file or folder. Apps use a Mac application name or a Windows path. Keyboard shortcuts use key names joined by +. Paste replaces the clipboard. The Mac microphone toggle restores input at 50%. Brightness uses the main display on macOS and supported Windows displays. The private macOS DisplayServices interface may be unavailable on some OS versions or external displays. System permissions and foreground focus matter. Pomodoro starts a 25-minute interval. Break starts a separate five-minute interval. Reset clears the stopwatch and countdown.
 
 Under an approved device, grant **Touchpad & keyboard** only to a trusted controller on HTTPS. It can click and enter text into the active window. Open the same tool on the phone. Drag to move, use two fingers to scroll, or enable motion tracking. Disable it on the computer to withdraw access.
 
@@ -44,8 +44,16 @@ Copy a reviewed JSON file such as [actions.json](../examples/actions.json) to `~
 | OBS Studio | Local WebSocket server on 4455 and POCKETDECK_OBS_PASSWORD. Enter a scene, microphone input, or Scene name followed by a vertical bar and source name. Recording is a toggle. |
 | Home Assistant | POCKETDECK_HA_HOST is a trusted HTTPS hostname with optional port. Set POCKETDECK_HA_TOKEN in the desktop environment. Enter a light, switch, fan or scene entity ID. |
 | Hue | Use the Home Assistant Hue integration and a light entity ID. |
-| Spotify | Playlist links open in the registered handler. For playback and the Now playing tile supply POCKETDECK_SPOTIFY_TOKEN with playback read and control permissions and an active player. Replace expired tokens manually. Artwork loads from Spotify. |
+| Spotify | In Settings → Spotify, enter your Spotify app Client ID and approve access in the browser. Register the exact redirect http://127.0.0.1:8792/callback in your Spotify app. PKCE authorization uses the system keychain and automatically refreshes access. Disconnect removes the saved grant locally. Spotify requires an active player and a suitable account. A legacy POCKETDECK_SPOTIFY_TOKEN is optional and cannot renew itself. Without authorization, playlist links open in the registered handler. |
 | Discord | Mute and deafen send standard shortcuts to the foreground application. |
 | Obsidian | Create or open a named note via the registered URI scheme. |
 
 No integration requires a PocketDeck account. Services may require accounts, permissions, subscriptions or a running desktop app. Environment variables must reach the launched process. Login launch reuses the current command-line options except the settings flag. Use absolute paths. The audio and hardware widgets show a dash when a sensor is unavailable.
+
+## Smileyy controls
+
+Use Desktop actions to add a step, save the macro and assign it to a Macro tile. The computer must run the corresponding utility with its default shortcuts for FastQR (clipboard to QR), TranslateIT (translate selection), UsefulBar (launcher) and Clipzy (history). Pinned text uses a one-based position among pinned text clips ordered by most recent use. Contents are pasted locally and never included in the layout. SweepIT runs a dry run through the Hub installation. An empty path uses Downloads. The Top CPU app tile shares the busiest visible process name and CPU percentage with authorized viewers. Add it only if appropriate.
+
+**Private companion builds** are required for Downloadly and SeeTheMusic. Run the corresponding companion application before using its controls. The Downloadly widget shows progress and the pause or resume macro steps control a download at the next progress callback. Conversion cannot be paused. SeeTheMusic accepts next, auto, neon, papier or noc. Both use a local mailbox in ~/.pocketdeck/bridge and ignore stale commands.
+
+For development, run `python companions/prepare.py Downloadly` or `python companions/prepare.py SeeTheMusic` with a fresh output directory. Each command creates a detached copy under build/companions. Install that copy's requirements and PyInstaller in a separate environment and run `python packaging/build.py` from the copy. For Apple Silicon builds with missing NEON detection on Qt 6.8.3, use PySide6-Essentials 6.11.3 in the SeeTheMusic environment. These companion changes do not modify the public application repositories.
