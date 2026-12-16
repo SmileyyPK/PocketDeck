@@ -1,4 +1,4 @@
-# PocketDeck 2.0 RC2
+# PocketDeck 2.0 RC3
 
 Publiczna wersja testowa z 16 grudnia 2026 r. [Instrukcja pada](Gamepad-PL.md).
 

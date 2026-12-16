@@ -38,11 +38,11 @@ Arrange controls in your desktop browser, scan the QR code and approve your devi
 | 🎮 | [Gamepad preview](docs/studio.md#gamepad-preview) | Xbox and PlayStation layouts, two sticks, multi-touch and four output options across Windows and macOS. Available from RC2. |
 | 🖱 | Remote | Individually approved touchpad, motion and keyboard controls over HTTPS |
 
-**Public 2.0 release candidate 2.** Downloadly and SeeTheMusic controls use the optional companion builds on the same release page. See the [studio guide](docs/studio.md) for HTTPS, remembered devices, desktop actions, integrations and multi-computer sync.
+**Public 2.0 release candidate 3.** Use Settings → HTTPS settings → **Set up HTTPS automatically** Downloadly and SeeTheMusic controls use the optional companion builds on the same release page. See the [studio guide](docs/studio.md) for HTTPS, remembered devices, desktop actions, integrations and multi-computer sync.
 
 ## Downloads
 
-[Download RC2](https://github.com/SmileyyPK/PocketDeck/releases/tag/v2.0.0-rc.2) · [Instrukcja po polsku](docs/Start-PL.md)
+[Download RC3](https://github.com/SmileyyPK/PocketDeck/releases/tag/v2.0.0-rc.3) · [Instrukcja po polsku](docs/Start-PL.md)
 
 | Target | File |
 | --- | --- |
