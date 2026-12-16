@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "actions": {
+    "StudySession": {
+      "name": "Study · Obsidian",
+      "tap": [["app", "Obsidian"], ["volume", "25"], ["focus", ""]],
+      "off": [],
+      "hold": [["play", ""]]
+    },
+    "Present": {
+      "name": "Presentation",
+      "tap": [["volume", "0"], ["profile", "1"], ["timer", ""]],
+      "off": [],
+      "hold": []
+    },
+    "QuickNote": {
+      "name": "Quick note",
+      "tap": [["obsidian", "PocketDeck"]],
+      "off": [],
+      "hold": []
+    }
+  }
+}

@@ -2,7 +2,7 @@
 <img src="assets/icon.svg" width="96" alt="">
 <h1>📱 PocketDeck</h1>
 <b>Turn your phone into a live control panel for your Mac or Windows PC.</b><br>
-Arrange controls in your desktop browser, scan the QR code and approve one phone on your trusted Wi-Fi.
+Arrange controls in your desktop browser, scan the QR code and approve your devices on your trusted Wi-Fi.
 
 [![Tests](https://github.com/SmileyyPK/PocketDeck/actions/workflows/tests.yml/badge.svg)](https://github.com/SmileyyPK/PocketDeck/actions/workflows/tests.yml)
 ![Windows and macOS](https://img.shields.io/badge/macOS-Windows-ff2a3d)
@@ -31,8 +31,13 @@ Arrange controls in your desktop browser, scan the QR code and approve one phone
 | 🎤 | Presentation | Previous/next for a foreground Keynote show on macOS or PowerPoint desktop show on Windows |
 | ⏱ | Stopwatch | Start, pause and confirm reset. Computer time remains authoritative across phone sleep |
 | 🎧 | Media | System volume steps, Apple Music play/pause on macOS, system media key on Windows |
-| 🎛 | Studio | Four columns, custom icons, colors, labels and widths, rearrange, duplicate, rename and undo |
-| 📡 | Local sync | One approved phone. Changes refresh approximately once a second. No account or internet required |
+| 🎛 | Studio | Responsive grids, custom icons, colors, labels and widths, rearrange, duplicate, rename and undo |
+| 📡 | Local sync | Multiple approved devices, WebSocket notifications and polling fallback. No account or internet required |
+| 🧩 | Automation | Desktop action builder, hold actions, toggles, cancellation and extension packs |
+| 📊 | Widgets | CPU, RAM, network rates, battery, timers and optional Spotify metadata |
+| 🖱 | Remote | Individually approved touchpad, motion and keyboard controls over HTTPS |
+
+**Private 2.0 development build.** See the [studio guide](docs/studio.md) for HTTPS, remembered devices, desktop actions, integrations and multi-computer sync.
 
 ## Downloads
 
@@ -60,20 +65,21 @@ Settings changes the UI language. SmileyyHub can pass `--language en`, `--langua
 
 ## Privacy
 
-**Early local prototype. HTTP traffic is unencrypted. Use only a trusted, isolated network.** The pairing check does not protect against traffic interception or modification. Do not expose the port to the internet. Invitations, phone access and timers live in memory. Desktop editing is bound to loopback. Phone actions are restricted to configured controls. No cloud service, analytics or user-defined shell commands.
+**HTTP is unencrypted when no certificate is configured.** Use only an isolated trusted private network. Configure [HTTPS](docs/studio.md) for remembered devices, remote input and macros. Pairing alone does not encrypt traffic. Keep the port private. The desktop editor is bound to loopback. Optional service integrations connect to their providers.
 
 ## Troubleshooting
 
 - Missing QR or unreachable computer: check your private Wi-Fi and local firewall permissions. Guest Wi-Fi may isolate peers. On a multihomed computer run `python -m pocketdeck --ip 192.168.1.23` with the computer's actual private IPv4 address.
 - Wrong or expired code: reject and scan a fresh invitation. A new browser tab may need new pairing.
 - No slide movement: bring a running supported show to the foreground. Protected audio outputs may reject volume changes. Windows controls use Windows PowerShell.
-- Lost desktop tab: quit the running PocketDeck process before restarting it.
+- Lost desktop tab: open Editor from the tray icon.
 
 ## Development
 
-Python 3.9+ with standard library only at runtime. Use Python 3.12 for new builds.
+Use Python 3.12 in a virtual environment.
 
 ```sh
+python -m pip install -r requirements.txt
 python -m pocketdeck
 python -m unittest -v
 python -m pocketdeck --self-test
