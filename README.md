@@ -35,6 +35,7 @@ Arrange controls in your desktop browser, scan the QR code and approve your devi
 | 📡 | Local sync | Multiple approved devices, WebSocket notifications and polling fallback. No account or internet required |
 | 🧩 | Automation | Desktop action builder, hold actions, toggles, cancellation and extension packs |
 | 📊 | Widgets | CPU, RAM, network rates, battery, timers and optional Spotify metadata |
+| 🎮 | [Gamepad preview](docs/studio.md#gamepad-preview) | Xbox and PlayStation layouts, two sticks, multi-touch and four output options across Windows and macOS. Requires a newer build than RC1. |
 | 🖱 | Remote | Individually approved touchpad, motion and keyboard controls over HTTPS |
 
 **Public 2.0 release candidate 1.** Downloadly and SeeTheMusic controls use the optional companion builds on the same release page. See the [studio guide](docs/studio.md) for HTTPS, remembered devices, desktop actions, integrations and multi-computer sync.
@@ -76,7 +77,7 @@ Settings changes the UI language. SmileyyHub can pass `--language en`, `--langua
 
 ## Development
 
-Use Python 3.12 in a virtual environment.
+Use Python 3.12 in a virtual environment. On Windows, set `$env:VGAMEPAD_SKIP_VIGEMBUS_INSTALL = "true"` in PowerShell before installing dependencies to skip the driver's installer. The packaged app never installs drivers.
 
 ```sh
 python -m pip install -r requirements.txt

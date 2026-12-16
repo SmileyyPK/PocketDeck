@@ -57,3 +57,16 @@ Use Desktop actions to add a step, save the macro and assign it to a Macro tile.
 **Optional companion builds** are required for Downloadly and SeeTheMusic. Run the corresponding companion application before using its controls. The Downloadly widget shows progress and the pause or resume macro steps control a download at the next progress callback. Conversion cannot be paused. SeeTheMusic accepts next, auto, neon, papier or noc. Both use a local mailbox in ~/.pocketdeck/bridge and ignore stale commands.
 
 For development, run `python companions/prepare.py Downloadly` or `python companions/prepare.py SeeTheMusic` with a fresh output directory. Each command creates a detached copy under build/companions. Install that copy's requirements and PyInstaller in a separate environment and run `python packaging/build.py` from the copy. For Apple Silicon builds with missing NEON detection on Qt 6.8.3, use PySide6-Essentials 6.11.3 in the SeeTheMusic environment. These companion changes do not modify the public application repositories.
+
+## Gamepad preview
+
+This feature is in the development build after RC1. Use HTTPS and pair a phone with **Control** or **Edit layout** permission. On the laptop, choose **Gamepad** next to the device. Select a layout and output, then **Enable for this phone**. On the phone tap **Gamepad** in the header. Landscape works best for simultaneous stick and button input. Triggers send full press or release.
+
+| Output | How to use it |
+| --- | --- |
+| Windows virtual controller | Requires the separately installed [ViGEmBus driver](https://github.com/nefarius/ViGEmBus/releases). This retired driver is optional. [vgamepad](https://github.com/yannbouteiller/vgamepad) creates an Xbox 360 or DualShock 4 controller according to the layout. Start the game after enabling the controller. |
+| macOS generic HID | Experimental. Both layouts request the same generic gamepad through IOKit. A build authorized for virtual HID may be required. The preview has no Apple-issued virtual HID entitlement. It cannot promise Xbox or PlayStation device identity. |
+| Emulator · DSU | Add a [DSU](https://v1993.github.io/cemuhook-protocol/) input source at `127.0.0.1:26760` in an emulator that reads button and stick data. Some clients only read motion, which this mode does not provide. This works locally without a virtual device driver. |
+| Keyboard | Sends key presses to the foreground window. On macOS, check Accessibility permissions. Map WASD and arrows in the game. A/B/X/Y or ×/○/□/△ send Space/K/J/I. Bumpers send Q/E, triggers Z/X, stick clicks Shift/F and menu buttons Tab/Enter. |
+
+Only one phone can control the gamepad. Switching devices or outputs replaces the current controller. Closing the phone panel releases held input. The host also resets input on WebSocket disconnection or after about half a second without reports. Choose **Disable gamepad** on the laptop to remove the controller. The grant is cleared when PocketDeck exits, including for remembered phones.
