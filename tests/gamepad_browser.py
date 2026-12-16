@@ -105,9 +105,15 @@ def check(tmp, pw):
         page.locator("#padLayout").select_option("ps")
         with patch("pocketdeck.gamepad.output", side_effect=lambda *_: dsu.DSUPad(0)):
             page.get_by_text("Enable for this phone", exact=True).click()
-            mobile.wait_for_function("state.gamepad?.layout==='ps'")
+            for _ in range(80):
+                if mobile.evaluate("() => state.gamepad?.layout") == "ps":
+                    break
+                mobile.wait_for_timeout(100)
+            else:
+                raise AssertionError("Phone did not receive PlayStation layout")
         mobile.locator("#launchPad").tap()
         expect(mobile.locator("#padLink")).to_have_text("Connected")
+        expect(mobile.locator("#controller.ps")).to_be_visible()
         shot("ps")
         mobile.set_viewport_size({"width": 390, "height": 844})
         shot("portrait")
