@@ -1,6 +1,6 @@
-# PocketDeck 2.0 RC1
+# PocketDeck 2.0 RC2
 
-Publiczna wersja testowa z 16 grudnia 2026 r. Wersja źródłowa 91bce96.
+Publiczna wersja testowa z 16 grudnia 2026 r. [Instrukcja pada](Gamepad-PL.md).
 
 ## Wybór programu
 
@@ -9,7 +9,7 @@ Na Windowsie x64 otwórz PocketDeck-Windows.exe. Na Macu rozpakuj ZIP dla swojeg
 ## Pierwsze połączenie
 
 1. Połącz telefon i komputer z tą samą zaufaną siecią prywatną. Podstawowe sterowanie bez skonfigurowanego certyfikatu korzysta z nieszyfrowanego HTTP.
-2. Dla makr, zapamiętywania urządzeń i gładzika otwórz Ustawienia → Ustawienia HTTPS. Wskaż lokalne ścieżki do certyfikatu i odpowiadającego mu klucza. Certyfikat musi pasować do adresu komputera i być zaufany na telefonie. Uruchom PocketDeck ponownie.
+2. Dla pada, makr, zapamiętywania urządzeń i gładzika otwórz Ustawienia → Ustawienia HTTPS. Wskaż lokalne ścieżki do certyfikatu i odpowiadającego mu klucza. Certyfikat musi pasować do adresu komputera i być zaufany na telefonie. Uruchom PocketDeck ponownie.
 3. Zeskanuj QR. Zatwierdź telefon na komputerze tylko wtedy, gdy sześciocyfrowe kody są zgodne. Wybierz rolę. Dostęp do gładzika nadajesz osobno.
 4. Zacznij od szablonu panelu, dostosuj kafelki w edytorze i wyeksportuj kopię JSON przed większymi zmianami.
 

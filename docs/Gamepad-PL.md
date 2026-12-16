@@ -1,6 +1,6 @@
 # Pad w PocketDeck
 
-Wymaga wersji rozwojowej nowszej niż RC1. Na laptopie w ustawieniach skonfiguruj HTTPS zgodnie z [instrukcją](Start-PL.md). Połącz telefon z prawem sterowania lub edycji.
+Dostępny od wersji 2.0 RC2. Na laptopie w ustawieniach skonfiguruj HTTPS zgodnie z [instrukcją](Start-PL.md). Połącz telefon z prawem sterowania lub edycji.
 
 1. Na laptopie kliknij **Pad** przy telefonie. Wybierz układ Xbox lub PlayStation.
 2. Wybierz wyjście i kliknij **Włącz dla tego telefonu**. Zmiana urządzenia odłącza poprzedni pad.

@@ -35,14 +35,14 @@ Arrange controls in your desktop browser, scan the QR code and approve your devi
 | 📡 | Local sync | Multiple approved devices, WebSocket notifications and polling fallback. No account or internet required |
 | 🧩 | Automation | Desktop action builder, hold actions, toggles, cancellation and extension packs |
 | 📊 | Widgets | CPU, RAM, network rates, battery, timers and optional Spotify metadata |
-| 🎮 | [Gamepad preview](docs/studio.md#gamepad-preview) | Xbox and PlayStation layouts, two sticks, multi-touch and four output options across Windows and macOS. Requires a newer build than RC1. |
+| 🎮 | [Gamepad preview](docs/studio.md#gamepad-preview) | Xbox and PlayStation layouts, two sticks, multi-touch and four output options across Windows and macOS. Available from RC2. |
 | 🖱 | Remote | Individually approved touchpad, motion and keyboard controls over HTTPS |
 
-**Public 2.0 release candidate 1.** Downloadly and SeeTheMusic controls use the optional companion builds on the same release page. See the [studio guide](docs/studio.md) for HTTPS, remembered devices, desktop actions, integrations and multi-computer sync.
+**Public 2.0 release candidate 2.** Downloadly and SeeTheMusic controls use the optional companion builds on the same release page. See the [studio guide](docs/studio.md) for HTTPS, remembered devices, desktop actions, integrations and multi-computer sync.
 
 ## Downloads
 
-[Download RC1](https://github.com/SmileyyPK/PocketDeck/releases/tag/v2.0.0-rc.1) · [Instrukcja po polsku](docs/Start-PL.md)
+[Download RC2](https://github.com/SmileyyPK/PocketDeck/releases/tag/v2.0.0-rc.2) · [Instrukcja po polsku](docs/Start-PL.md)
 
 | Target | File |
 | --- | --- |

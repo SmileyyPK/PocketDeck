@@ -60,7 +60,7 @@ For development, run `python companions/prepare.py Downloadly` or `python compan
 
 ## Gamepad preview
 
-This feature is in the development build after RC1. Use HTTPS and pair a phone with **Control** or **Edit layout** permission. On the laptop, choose **Gamepad** next to the device. Select a layout and output, then **Enable for this phone**. On the phone tap **Gamepad** in the header. Landscape works best for simultaneous stick and button input. Triggers send full press or release.
+Available from RC2. Use HTTPS and pair a phone with **Control** or **Edit layout** permission. On the laptop, choose **Gamepad** next to the device. Select a layout and output, then **Enable for this phone**. On the phone tap **Gamepad** in the header. Landscape works best for simultaneous stick and button input. Triggers send full press or release.
 
 | Output | How to use it |
 | --- | --- |
