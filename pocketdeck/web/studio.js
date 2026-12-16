@@ -5,6 +5,9 @@ const widgets = ['cpu', 'ram', 'disk', 'upload', 'download', 'temp', 'battery', 
 actions.push('countdown', 'focus', 'breakTime', 'folder', ...widgets, 'macro', 'track', 'level', 'mic');
 icons.push('▤', '◫', '◈', '◉', '↑', '↓', '♨', 'ϟ', '◷', '▶', '♫', '◖', '◉');
 Object.assign(strings, {
+  theme: ['Theme', 'Motyw'],
+  computers: ['Computers', 'Komputery'],
+  saveComputer: ['Save HTTPS address', 'Zapisz adres HTTPS'],
   filter: ['Find a control', 'Znajdź kontrolkę'],
   phonePreview: ['Phone preview', 'Podgląd telefonu'],
   level: ['Volume', 'Głośność'],

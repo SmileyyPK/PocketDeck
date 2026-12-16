@@ -322,3 +322,10 @@ class Studio(unittest.TestCase):
         self.assertNotIn("config", refresh)
         self.admin("save", rev=0, config=dict(self.deck.config, lang="pl"))
         self.assertEqual(self.admin("state", known=0)["config"]["lang"], "pl")
+
+    def test_ui_translation_keys(self):
+        import re
+        web = Path(__file__).parents[1] / "pocketdeck/web"
+        js = "\n".join(p.read_text("utf8") for p in web.glob("*.js") if p.name != "qr.js")
+        keys = set(re.findall(r"\b(\w+):\s*\[", js))
+        self.assertFalse(set(re.findall(r"\bt\('([A-Za-z]+)'\)", js)) - keys)
