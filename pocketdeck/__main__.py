@@ -39,10 +39,13 @@ def private(a):
 class PanelServer(ThreadingHTTPServer):
     request_queue_size = 32
 
+    def get_request(self):
+        connection, address = super().get_request()
+        connection.settimeout(12)
+        return connection, address
+
 
 class Handler(BaseHTTPRequestHandler):
-    timeout = 12
-
 
     def log_message(self, *_):
         pass
