@@ -280,8 +280,12 @@ class Studio(unittest.TestCase):
             check=True,
             capture_output=True,
         )
-        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        ctx.load_cert_chain(cert, key)
+        from pocketdeck import transport
+
+        self.assertEqual(self.admin("transport", cert="", key="")["error"], "invalidTls")
+        self.admin("transport", cert=str(cert), key=str(key), host="localhost")
+        ctx, host = transport.load(folder)
+        self.assertEqual(host, "localhost")
         self.deck.secure = True
         server = serve("127.0.0.1", self.deck, False, ctx)
         self.addCleanup(server.server_close)

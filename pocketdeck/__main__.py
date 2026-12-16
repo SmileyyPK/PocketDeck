@@ -4,12 +4,11 @@ import json
 import mimetypes
 import os
 import socket
-import ssl
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import audio, integrations, shell
+from . import audio, integrations, shell, transport
 from .core import Deck
 
 WEB = Path(__file__).parent / "web"
@@ -142,10 +141,6 @@ def main():
     args = parser.parse_args()
     if bool(args.cert) != bool(args.key):
         parser.error("Supply both --cert and --key")
-    if args.hostname:
-        args.hostname = args.hostname.lower().encode("idna").decode()
-        if len(args.hostname) > 72 or not all(c.isalnum() or c in ".-" for c in args.hostname):
-            parser.error("Invalid host name")
     if args.self_test:
         for name in [
             "index.html",
@@ -169,20 +164,19 @@ def main():
     )
     threading.Thread(target=audio.watch, args=(deck,), daemon=True).start()
     threading.Thread(target=integrations.watch_music, args=(deck,), daemon=True).start()
-    context = None
-    cert = deck.path.with_name("cert.pem")
-    if args.cert or cert.exists() or cert.with_name("key.pem").exists():
-        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        context.minimum_version = ssl.TLSVersion.TLSv1_2
-        context.load_cert_chain(args.cert or cert, args.key or cert.with_name("key.pem"))
-        deck.secure = True
+    try:
+        context, host = transport.load(deck.path.parent, args.cert, args.key, args.hostname)
+        deck.secure = context is not None
+    except (OSError, ValueError, TypeError, KeyError):
+        deck.tls_error = True
+        context, host = None, None
     local = serve("127.0.0.1", deck, True)
     remote = None
     for ip in [args.ip] if args.ip else addresses():
-        if not private(ip):
+        if deck.tls_error or not private(ip):
             continue
         try:
-            remote = serve(ip, deck, False, context, args.port, args.hostname)
+            remote = serve(ip, deck, False, context, args.port, host)
             local.url = remote.scheme + "://" + remote.host
             break
         except OSError:

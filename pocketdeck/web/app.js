@@ -36,6 +36,20 @@ const strings = {
   editRole: ['Edit layout', 'Edycja układu'],
   trust: ['Remember on this browser', 'Zapamiętaj w tej przeglądarce'],
   invite: ['Add device', 'Dodaj urządzenie'],
+  tlsSetup: ['HTTPS settings', 'Ustawienia HTTPS'],
+  tlsHint: [
+    'Enter local paths to a matching certificate and key. The certificate must be trusted by the phone and match the host.',
+    'Wpisz lokalne ścieżki do certyfikatu i klucza. Certyfikat musi być zaufany na telefonie i pasować do adresu komputera.',
+  ],
+  invalidTls: [
+    'Check the local certificate, key and host.',
+    'Sprawdź lokalny certyfikat, klucz i adres komputera.',
+  ],
+  restartTls: [
+    'Saved. Restart PocketDeck to use HTTPS.',
+    'Zapisano. Uruchom PocketDeck ponownie, aby włączyć HTTPS.',
+  ],
+  hostName: ['DNS name (optional)', 'Nazwa DNS (opcjonalna)'],
   secure: [
     'Scan using the same Wi-Fi. HTTPS enabled.',
     'Zeskanuj w tej samej sieci Wi-Fi. HTTPS aktywny.',
@@ -264,8 +278,29 @@ function showDialog(html) {
   modal.innerHTML = html;
   modal.showModal();
 }
+function tlsSetup() {
+  showDialog(
+    `<h2>${t('tlsSetup')}</h2><p>${t('tlsHint')}</p><input id="cert" placeholder="~/.pocketdeck/cert.pem"><input id="keyPath" placeholder="~/.pocketdeck/key.pem"><input id="host" placeholder="${t('hostName')}"><p id="tlsStatus"></p>`,
+  );
+  modal.append(
+    button(
+      t('save'),
+      async () => {
+        const ok = await send('transport', {
+          cert: $('#cert').value.trim(),
+          key: $('#keyPath').value.trim(),
+          host: $('#host').value.trim(),
+        });
+        if ($('#tlsStatus')) $('#tlsStatus').textContent = t(ok ? 'restartTls' : 'invalidTls');
+      },
+      'primary',
+    ),
+    button(t('cancel'), () => modal.close()),
+  );
+}
 function options() {
   showDialog('<h2>' + t('settings') + '</h2><div class="row" id="langs"></div><p>' + t('hint') + '</p>');
+  if (!demo) modal.append(button(t('tlsSetup'), tlsSetup, state.secure ? 'on' : ''));
   for (const lang of ['en', 'pl'])
     $('#langs').append(
       button(
@@ -369,6 +404,10 @@ function drawQR(url) {
 function pairing() {
   const box = $('#pair');
   box.innerHTML = '<h2>' + t(state.paired ? 'paired' : 'pair') + '</h2>';
+  if (state.tlsError) {
+    box.append(t('invalidTls'), button(t('tlsSetup'), tlsSetup));
+    return;
+  }
   if (demo || !state.url) {
     box.append(t(demo ? 'demoInfo' : 'noip'));
     return;

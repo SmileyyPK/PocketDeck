@@ -10,7 +10,7 @@ For HTTPS, supply a certificate chain valid for that IP or DNS name and trusted 
 python -m pocketdeck --ip 192.168.1.23 --hostname studio.local --cert /path/to/chain.pem --key /path/to/private.pem
 ```
 
-The packaged application also detects `~/.pocketdeck/cert.pem` and `~/.pocketdeck/key.pem`. A missing half of the pair or an invalid certificate prevents startup. Without either file the basic controls still use HTTP. Do not use HTTP on shared networks. Never forward the port to the internet.
+Use **Settings → HTTPS settings** on the computer to enter absolute paths and an optional DNS name, then restart. Only paths and the name are stored in transport.json. Command line paths take priority. The packaged application also detects `~/.pocketdeck/cert.pem` and `~/.pocketdeck/key.pem`. A missing half of the pair or an invalid certificate disables the phone server until corrected in the local editor. Without either file the basic controls still use HTTP. Do not use HTTP on shared networks. Never forward the port to the internet.
 
 Scan the QR code, compare both codes and choose a role. View only displays the current layout. Control can change panels and use configured controls. Edit also changes shared layouts. Only the local editor defines macros. Any controlling device can run actions placed on the deck. Review layouts and actions before sharing. A permission to edit also permits placing existing macros on tiles.
 

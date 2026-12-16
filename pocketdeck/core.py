@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from threading import RLock
 
-from . import sharing, shell
+from . import sharing, shell, transport
 from .actions import execute
 from .automation import Automation, desktop
 from .devices import Devices, digest
@@ -148,6 +148,7 @@ class Deck:
         self.revision = 0
         self.admin = secrets.token_urlsafe(32)
         self.secure = False
+        self.tls_error = False
         self.devices = Devices(self.path.with_name("devices.json"))
         self.pair_reset(not self.devices.entries)
         self.started = None
@@ -262,6 +263,11 @@ class Deck:
                 return {}
             elif admin and op == "pin":
                 self.pinned = body["enabled"] is True
+            elif admin and op == "transport":
+                try:
+                    transport.configure(self.path.parent, body)
+                except (ValueError, OSError, TypeError, KeyError):
+                    return dict(error="invalidTls")
             elif admin and op == "login":
                 shell.login(body["enabled"] is True)
             elif admin and op == "macros" and body["rev"] == self.revision:
@@ -382,6 +388,7 @@ class Deck:
                     code=self.code,
                     devices=devices,
                     secure=self.secure,
+                    tlsError=self.tls_error,
                     paired=bool(devices),
                     online=any(d["online"] for d in devices),
                     ttl=max(0, int(self.expires - now)),

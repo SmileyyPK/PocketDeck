@@ -92,7 +92,7 @@ dialog {
 }
 dialog:not([open]),
 [hidden] {
-  display: none;
+  display: none !important;
 }
 dialog::backdrop {
   background: #000b;
