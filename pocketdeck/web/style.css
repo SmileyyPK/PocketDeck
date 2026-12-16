@@ -58,3 +58,4 @@ dialog{max-height:90dvh;overflow:auto}
 .tile.on{outline:2px solid #ff4757}
 #pad{touch-action:none;user-select:none;display:grid;place-items:center;min-height:32dvh;padding:14px;color:#a1a1aa;background:radial-gradient(#39393f 1px,transparent 1px) 0 0/14px 14px #17171b;border-radius:16px}
 .track progress{width:85%;height:6px;accent-color:var(--red)}
+.volume input{width:95%;accent-color:var(--red)}.tile.mic strong{font:16px Space,system-ui}

@@ -13,8 +13,8 @@ from .actions import execute
 
 ACTIONS = ('prev', 'next', 'timer', 'reset', 'down', 'play', 'up')
 WIDGETS = ('cpu','ram','disk','upload','download','temp','battery','clock')
-ACTIONS += ('countdown','focus','breakTime','folder') + WIDGETS + ('macro','track')
-ICONS = ['←','→','◷','↺','−','▶','+','★','◆','●','▤','◫','◈','◉','↑','↓','♨','ϟ','◷','▶','♫']
+ACTIONS += ('countdown','focus','breakTime','folder') + WIDGETS + ('macro','track','level','mic')
+ICONS = ['←','→','◷','↺','−','▶','+','★','◆','●','▤','◫','◈','◉','↑','↓','♨','ϟ','◷','▶','♫','◖','◉']
 COLORS = ['#ff2a3d','#ab85ff','#44cdb0','#ffb04a','#65adff']
 
 
@@ -105,6 +105,7 @@ class Deck:
         self.pinned = True
         self.pointer_ids = set()
         self.track = {}
+        self.audio = {}
         if language:
             self.save(dict(self.config, lang=language))
 
@@ -219,7 +220,16 @@ class Deck:
                 else:
                     item = self.config['profiles'][self.config['selected']]['tiles'][i]
                     key = item['action']
-                    if key=='macro':
+                    if key in ('level','mic'):
+                        if key=='level' and not bounded(body.get('value'),0,100):
+                            raise ValueError
+                        if key=='mic' and not self.secure:
+                            return dict(error='tlsRequired',seq=phone['seq'])
+                        try:
+                            desktop('volume' if key=='level' else 'microphone',str(body.get('value',0)))
+                        except Exception:
+                            return dict(error='blocked',seq=phone['seq'])
+                    elif key=='macro':
                         if not self.secure:
                             return dict(error='tlsRequired',seq=phone['seq'])
                         self.automation.start(item.get('macro',''),body.get('hold') is True,body.get('confirmed') is True)
@@ -246,7 +256,7 @@ class Deck:
             else:
                 raise PermissionError
             seconds = self.elapsed + (now-self.started if self.started is not None else 0)
-            state = dict(track=self.track,catalog=self.automation.catalog(), working=self.automation.busy(),
+            state = dict(audio=self.audio,track=self.track,catalog=self.automation.catalog(), working=self.automation.busy(),
                          failed=self.automation.failed,config=self.config, rev=self.revision, seq=phone['seq'] if phone else 0,
                          role=phone['role'] if phone else 'admin',
                          pointer=bool(phone and phone["id"] in self.pointer_ids),

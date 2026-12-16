@@ -7,7 +7,7 @@ import os
 import ssl
 import sys
 import threading
-from . import shell, integrations
+from . import shell, integrations, audio
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from .core import Deck
@@ -120,11 +120,12 @@ def main():
     if bool(args.cert) != bool(args.key):
         parser.error('Supply both --cert and --key')
     if args.self_test:
-        for name in ['index.html','app.js','style.css','qr.js','icon.svg','fonts/SpaceGrotesk-Regular.ttf']:
+        for name in ['index.html','app.js','style.css','live.js','studio.js','automation.js','manifest.webmanifest','sw.js','icon.png','qr.js','icon.svg','fonts/SpaceGrotesk-Regular.ttf']:
             assert (WEB/name).stat().st_size>0
         assert Deck(WEB/'missing.json').config['lang']=='en'
         return
     deck = Deck(Path.home()/'.pocketdeck'/'profiles.json', args.language,shared=args.sync_folder)
+    threading.Thread(target=audio.watch,args=(deck,),daemon=True).start()
     threading.Thread(target=integrations.watch_music,args=(deck,),daemon=True).start()
     context = None
     cert = deck.path.with_name('cert.pem')

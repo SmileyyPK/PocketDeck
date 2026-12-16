@@ -1,9 +1,10 @@
 'use strict';
 const widgets=['cpu','ram','disk','upload','download','temp','battery','clock'];
 
-actions.push('countdown','focus','breakTime','folder',...widgets,'macro','track');
-icons.push('▤','◫','◈','◉','↑','↓','♨','ϟ','◷','▶','♫');
+actions.push('countdown','focus','breakTime','folder',...widgets,'macro','track','level','mic');
+icons.push('▤','◫','◈','◉','↑','↓','♨','ϟ','◷','▶','♫','◖','◉');
 Object.assign(strings,{
+ level:['Volume','Głośność'],mic:['Microphone','Mikrofon'],muted:['Muted','Wyciszony'],unmuted:['On','Włączony'],
  track:['Now playing','Teraz gra'],login:['Open at login','Uruchamiaj przy logowaniu'],pin:['Pin profile','Przypnij profil'],auto:['Follow active app','Śledź aktywną aplikację'],
  apps:['App names, separated by commas','Nazwy aplikacji oddzielone przecinkami'],
  countdown:['Countdown','Minutnik'],focus:['Pomodoro · 25','Pomodoro · 25'],breakTime:['Break · 5','Przerwa · 5'],
@@ -98,6 +99,8 @@ function details(item){
 }
 let previousTime=0;
 function refreshWidgets(){
+ for(const el of document.querySelectorAll('.mic strong'))el.textContent=state.audio?.muted==null?'—':t(state.audio.muted?'muted':'unmuted');
+ for(const el of document.querySelectorAll('.volume input'))if(document.activeElement!==el&&state.audio?.volume!=null)el.value=state.audio.volume;
  for(const el of document.querySelectorAll('.track')){
   const m=state.track||{};
   el.querySelector('span').textContent=m.title?[m.artist,m.title].join(' · '):'Spotify';
@@ -123,6 +126,13 @@ function arrange(){
  if(p.background)$('.deck').style.background=p.background;
  for(const [i,tile] of p.tiles.entries()){
   const b=grid.children[i];b.style.gridColumn='span '+Math.min(cols,tile.width);
+  if(tile.action==='mic')b.classList.add('mic');
+  if(tile.action==='level'&&!admin&&!editing){
+   const wrap=document.createElement('label'),slider=document.createElement('input');
+   wrap.className='tile volume';wrap.style.cssText=b.style.cssText;wrap.textContent=tile.label||t('level');
+   slider.type='range';slider.disabled=state.role==='view';slider.onchange=()=>send('tap',{index:i,rev:state.rev,seq:state.seq+1,value:+slider.value});
+   wrap.append(slider);b.replaceWith(wrap);continue
+  }
   if(tile.action==='track'){b.classList.add('track');b.innerHTML='<img hidden alt="" width="44"><span></span><progress></progress>';continue}
   if(tile.action==='macro')bindMacro(b,tile,i);
   if(tile.endColor)b.style.background='linear-gradient(135deg,'+tile.color+'66,'+tile.endColor+')';
@@ -131,7 +141,7 @@ function arrange(){
  }
  if(!admin&&!editing){
   let x,y;
-  grid.ontouchstart=e=>{x=e.touches[0].clientX;y=e.touches[0].clientY};
+  grid.ontouchstart=e=>{if(e.target.tagName==='INPUT'){x=NaN;return}x=e.touches[0].clientX;y=e.touches[0].clientY};
   grid.ontouchend=e=>{
    const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y,n=state.config.profiles.length;
    if(Math.abs(dx)>75&&Math.abs(dx)>2*Math.abs(dy))phone('select',(state.config.selected+(dx<0?1:-1)+n)%n)

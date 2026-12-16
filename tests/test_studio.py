@@ -183,3 +183,14 @@ class Studio(unittest.TestCase):
         deck.automation.thread.join(1)
         self.assertEqual(self.actions,['play'])
         self.assertEqual(deck.automation.data,{})
+
+    def test_slider(self):
+        from pocketdeck.core import tile
+        from unittest.mock import patch
+        key=self.join()
+        self.deck.config['profiles'][0]['tiles']=[tile('level')]
+        with patch('pocketdeck.core.desktop') as action:
+            self.deck.request(key,dict(op='tap',index=0,seq=1,rev=0,value=25))
+            action.assert_called_once_with('volume','25')
+            with self.assertRaises(ValueError):
+                self.deck.request(key,dict(op='tap',index=0,seq=2,rev=0,value=101))
