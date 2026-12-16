@@ -5,7 +5,7 @@ name: release
 # Uruchomienie ręczne (Actions -> release -> Run workflow) tylko buduje i testuje.
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*", "!v*-rc.*"]
   workflow_dispatch:
 
 permissions:

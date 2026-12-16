@@ -37,17 +37,17 @@ Arrange controls in your desktop browser, scan the QR code and approve your devi
 | 📊 | Widgets | CPU, RAM, network rates, battery, timers and optional Spotify metadata |
 | 🖱 | Remote | Individually approved touchpad, motion and keyboard controls over HTTPS |
 
-**Private 2.0 release candidate 1.** Downloadly and SeeTheMusic controls use private companion builds. See the [studio guide](docs/studio.md) for HTTPS, remembered devices, desktop actions, integrations and multi-computer sync.
+**Public 2.0 release candidate 1.** Downloadly and SeeTheMusic controls use the optional companion builds on the same release page. See the [studio guide](docs/studio.md) for HTTPS, remembered devices, desktop actions, integrations and multi-computer sync.
 
 ## Downloads
 
-The following are planned release filenames. Until assets appear on the [release page](https://github.com/SmileyyPK/PocketDeck/releases), use the local build or source package.
+[Download RC1](https://github.com/SmileyyPK/PocketDeck/releases/tag/v2.0.0-rc.1) · [Instrukcja po polsku](docs/Start-PL.md)
 
 | Target | File |
 | --- | --- |
-| Mac with Apple silicon | PocketDeck-macOS-AppleSilicon.zip |
-| Intel Mac | PocketDeck-macOS-Intel.zip |
-| Windows x64 | PocketDeck-Windows.exe |
+| Mac with Apple silicon | [PocketDeck-macOS-AppleSilicon.zip](https://github.com/SmileyyPK/PocketDeck/releases/latest/download/PocketDeck-macOS-AppleSilicon.zip) |
+| Intel Mac | [PocketDeck-macOS-Intel.zip](https://github.com/SmileyyPK/PocketDeck/releases/latest/download/PocketDeck-macOS-Intel.zip) |
+| Windows x64 | [PocketDeck-Windows.exe](https://github.com/SmileyyPK/PocketDeck/releases/latest/download/PocketDeck-Windows.exe) |
 
 Extract the Mac ZIP before opening the app. For the Windows source ZIP, extract the entire folder and run PocketDeck.cmd with Python 3.12 installed. Build-Windows.cmd creates a private virtual environment and builds a single executable with internet access for build dependencies.
 
